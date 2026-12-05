@@ -25,8 +25,8 @@ public class MenuScreen extends Screen {
     private record Hit(int x, int y, int w, int h, Runnable action) {}
 
     private static final int W = 380, H = 230, CELL = 20, COLS = 13, ROWS = 7;
-    private static final int PINK = 0xFFE612B4, DARK = 0xF00E0C11, ROW = 0xFF1C1820,
-            BORDER = 0xFF5C2452, WHITE = 0xFFFFFFFF, GRAY = 0xFFAA8CA4;
+    private static final int PINK = 0xFFFF68C9, DARK = 0xF0101117, ROW = 0xFF1B1D25,
+            BORDER = 0xFF30323D, WHITE = 0xFFF7F4FA, GRAY = 0xFF9B9DAA;
 
     private Page page = Page.INICIO;
     private final List<Hit> hits = new ArrayList<>();
@@ -76,15 +76,17 @@ public class MenuScreen extends Screen {
 
     @Override
     public void renderBackground(DrawContext ctx, int mx, int my, float delta) {
-        ctx.fillGradient(0, 0, width, height, 0x90100010, 0xC0300828);
-        for (int i = 4; i > 0; i--) {
-            int glow = ((0x38 - i * 10) << 24) | 0xFF30C8;
-            ctx.fill(left - i, top - i + 1, left + W + i, top + H + i - 1, glow);
+        ctx.fillGradient(0, 0, width, height, 0xA008090D, 0xD00D0E14);
+        // Soft pink ambient edge and a clean, modern charcoal surface.
+        for (int i = 3; i > 0; i--) {
+            int alpha = 0x18 - i * 4;
+            ctx.fill(left - i, top - i, left + W + i, top + H + i, (alpha << 24) | 0xFF68C9);
         }
-        box(ctx, left, top, W, H, DARK, PINK);
-        ctx.fillGradient(left + 2, top + 2, left + W - 2, top + H - 2, 0xFF17131A, 0xFF0A090D);
-        ctx.fillGradient(left + 98, top + 8, left + 99, top + H / 2, 0x00E612B4, PINK);
-        ctx.fillGradient(left + 98, top + H / 2, left + 99, top + H - 8, PINK, 0x00E612B4);
+        box(ctx, left, top, W, H, DARK, 0xFF343640);
+        ctx.fillGradient(left + 1, top + 1, left + W - 1, top + H - 1, 0xFF15161C, 0xFF101116);
+        // Sidebar surface and separator, inspired by the reference layout.
+        ctx.fillGradient(left + 2, top + 2, left + 101, top + H - 2, 0xFF111217, 0xFF0D0E13);
+        ctx.fill(left + 101, top + 1, left + 102, top + H - 1, 0xFF292B34);
     }
 
     @Override
@@ -96,13 +98,14 @@ public class MenuScreen extends Screen {
         bigText(ctx, "§lAuto Sell", left + 49, top + 49, 1.2f, WHITE);
         int y = top + 66;
         for (Page p : Page.values()) {
-            box(ctx, left + 6, y, 86, 22, p == page ? 0xFF8A0E6C : ROW, p == page ? PINK : BORDER);
-            ctx.drawItem(new ItemStack(p.icon), left + 9, y + 3);
-            text(ctx, p.label, left + 27, y + 7, WHITE);
+            box(ctx, left + 6, y, 88, 23, p == page ? 0xFF292039 : 0xFF15161D, p == page ? 0xFFB66BFF : 0xFF252731);
+            if (p == page) ctx.fill(left + 6, y + 4, left + 9, y + 19, 0xFFB66BFF);
+            ctx.drawItem(new ItemStack(p.icon), left + 12, y + 3);
+            text(ctx, p.label, left + 30, y + 7, p == page ? 0xFFD2B2FF : WHITE);
             hits.add(new Hit(left + 6, y, 86, 22, () -> open(p)));
             y += 26;
         }
-        text(ctx, "§l" + page.label, left + 108, top + 10, PINK);
+        text(ctx, "§l" + page.label, left + 108, top + 10, 0xFFB98AFF);
         button(ctx, left + W - 22, top + 6, 16, 16, "X", mx, my, this::close);
 
         switch (page) {
@@ -157,7 +160,7 @@ public class MenuScreen extends Screen {
             for (int c = 0; c < art[r].length(); c++) {
                 int color = switch (art[r].charAt(c)) {
                     case 'p' -> 0xFFE0409F;
-                    case 'l' -> 0xFFFF8AD8;
+                    case 'l' -> 0xFFFF8BD5;
                     case 'L' -> 0xFFFFC2EC;
                     case 'y' -> 0xFFC2187A;
                     case 'o' -> 0xFFFFD36A;
@@ -193,11 +196,11 @@ public class MenuScreen extends Screen {
         flat(ctx, 302, 43, 64, 20, on ? "§lDesligar" : "§lLigar", () -> CherryClient.SELLER.enabled = !on);
 
         card(ctx, 75, 117);
-        delay(ctx, 80, "Delay de Comando", "Espera antes de usar o comando", c.openDelayMs, 0, 5000, 250, v -> c.openDelayMs = v);
+        delay(ctx, 80, "Delay de Comando", "Espera antes de usar o comando", c.openDelayMs, 50, 10000, 50, v -> c.openDelayMs = v);
         ctx.fill(left + 114, top + 113, left + 364, top + 114, 0xFF2E2A34);
-        delay(ctx, 118, "Delay de Venda", "Espera antes de clicar no girassol", c.confirmDelayMs, 0, 5000, 100, v -> c.confirmDelayMs = v);
+        delay(ctx, 118, "Delay de Venda", "Espera antes de clicar no girassol", c.confirmDelayMs, 50, 10000, 50, v -> c.confirmDelayMs = v);
         ctx.fill(left + 114, top + 151, left + 364, top + 152, 0xFF2E2A34);
-        delay(ctx, 156, "Delay de Pós Venda", "Espera depois de vender, antes de repetir", c.delayMs, 500, 30000, 500, v -> c.delayMs = v);
+        delay(ctx, 156, "Delay de Pós Venda", "Espera depois de vender, antes de repetir", c.delayMs, 50, 10000, 50, v -> c.delayMs = v);
 
         card(ctx, 196, 28);
         text(ctx, "§lTecla de ligar / desligar", left + 114, top + 206, WHITE);
@@ -206,13 +209,13 @@ public class MenuScreen extends Screen {
     }
 
     private void card(DrawContext ctx, int y, int h) {
-        pill(ctx, left + 104, top + y, 270, h, 0xFF302A38);
-        pill(ctx, left + 105, top + y + 1, 268, h - 2, 0xFF1C1921);
+        pill(ctx, left + 104, top + y, 270, h, 0xFF30323D);
+        pill(ctx, left + 105, top + y + 1, 268, h - 2, 0xFF1B1D25);
     }
 
     private void flat(DrawContext ctx, int x, int y, int w, int h, String label, Runnable action) {
         boolean button = !label.contains("Ligar") && !label.contains("Desligar");
-        pill(ctx, left + x, top + y, w, h, button ? 0xFF2C2834 : 0xFFFF5CCB);
+        pill(ctx, left + x, top + y, w, h, button ? 0xFF292B35 : 0xFFB66BFF);
         center(ctx, label, left + x + w / 2, top + y + (h - 8) / 2, WHITE);
         hits.add(new Hit(left + x, top + y, w, h, action));
     }
@@ -222,7 +225,7 @@ public class MenuScreen extends Screen {
         text(ctx, "§l" + title, left + 114, top + y, WHITE);
         text(ctx, sub, left + 114, top + y + 11, GRAY);
         String value = "§l" + current + " ms";
-        text(ctx, value, left + 364 - textRenderer.getWidth(value), top + y, 0xFFFF5CCB);
+        text(ctx, value, left + 364 - textRenderer.getWidth(value), top + y, 0xFFB66BFF);
         bar(ctx, left + 114, top + y + 17, 250, current, min, max, step, set);
     }
 
@@ -230,8 +233,8 @@ public class MenuScreen extends Screen {
                      java.util.function.IntConsumer set) {
         int knob = x + Math.max(0, Math.min(w, (int) ((long) (current - min) * w / (max - min))));
         ctx.fill(x, y + 7, x + w, y + 10, 0xFF34303E);
-        ctx.fill(x, y + 7, knob, y + 10, 0xFFFF5CCB);
-        pill(ctx, knob - 5, y + 4, 10, 10, 0xFFFF5CCB);
+        ctx.fill(x, y + 7, knob, y + 10, 0xFFB66BFF);
+        pill(ctx, knob - 5, y + 4, 10, 10, 0xFFB66BFF);
         ctx.fill(knob - 2, y + 7, knob + 2, y + 11, WHITE);
         sliders.add(new Slider(x, y - 2, w, min, max, step, set));
     }
@@ -245,20 +248,20 @@ public class MenuScreen extends Screen {
     private void sales(DrawContext ctx, int mx, int my) {
         Config c = CherryClient.config;
         slider(ctx, 28, "Delay entre itens", c.itemDelayMs == 0 ? "Instant" : c.itemDelayMs + " ms",
-                c.itemDelayMs, 0, 2000, 50, v -> c.itemDelayMs = v);
+                c.itemDelayMs, 0, 10000, 50, v -> c.itemDelayMs = v);
         slider(ctx, 52, "Delay do comando", c.openDelayMs + " ms",
-                c.openDelayMs, 0, 10000, 250, v -> c.openDelayMs = v);
+                c.openDelayMs, 50, 10000, 50, v -> c.openDelayMs = v);
         number(ctx, mx, my, 76, "Pilhas por venda", c.maxStacks == 0 ? "Todas" : String.valueOf(c.maxStacks),
                 () -> c.maxStacks = Math.max(0, c.maxStacks - 1), () -> c.maxStacks = Math.min(36, c.maxStacks + 1));
         slider(ctx, 100, "Delay pós-venda", c.delayMs + " ms",
-                c.delayMs, 500, 60000, 500, v -> c.delayMs = v);
+                c.delayMs, 50, 10000, 50, v -> c.delayMs = v);
         line(ctx, 124, "Quando vender", null);
         button(ctx, left + 306, top + 125, 64, 20, c.mode.name(), mx, my,
                 () -> c.mode = Config.Mode.values()[(c.mode.ordinal() + 1) % 3]);
         line(ctx, 148, "Vender todos os blocos", null);
         toggle(ctx, left + 320, top + 149, c.sellAllBlocks, () -> c.sellAllBlocks = !c.sellAllBlocks);
         slider(ctx, 172, "Delay da venda", c.confirmDelayMs + " ms",
-                c.confirmDelayMs, 0, 5000, 100, v -> c.confirmDelayMs = v);
+                c.confirmDelayMs, 50, 10000, 50, v -> c.confirmDelayMs = v);
         number(ctx, mx, my, 196, "Pausar após vendas", c.pauseAfter == 0 ? "Nunca" : String.valueOf(c.pauseAfter),
                 () -> c.pauseAfter = Math.max(0, c.pauseAfter - 5), () -> c.pauseAfter = Math.min(1000, c.pauseAfter + 5));
     }
@@ -280,7 +283,7 @@ public class MenuScreen extends Screen {
                         java.util.function.IntConsumer set) {
         line(ctx, y, title, null);
         bar(ctx, left + 234, top + y + 2, 80, current, min, max, step, set);
-        center(ctx, value, left + 345, top + y + 7, 0xFFFF8AD8);
+        center(ctx, value, left + 345, top + y + 7, 0xFFFF8BD5);
     }
 
     private void drag(Slider s, double mx) {
@@ -320,7 +323,7 @@ public class MenuScreen extends Screen {
             String id = Registries.ITEM.getId(item).toString();
             int x = left + 108 + (n % COLS) * CELL, y = top + 68 + (n / COLS) * CELL;
             boolean sel = selected.contains(id), over = in(mx, my, x, y, CELL, CELL);
-            box(ctx, x, y, CELL - 1, CELL - 1, sel ? 0xFF9C107A : ROW, sel || over ? PINK : BORDER);
+            box(ctx, x, y, CELL - 1, CELL - 1, sel ? 0xFF49305A : ROW, sel || over ? PINK : BORDER);
             ItemStack stack = new ItemStack(item);
             ctx.drawItem(stack, x + 1, y + 1);
             if (over) hover = stack;
@@ -367,8 +370,8 @@ public class MenuScreen extends Screen {
 
     private void button(DrawContext ctx, int x, int y, int w, int h, String label, int mx, int my, Runnable action) {
         boolean over = in(mx, my, x, y, w, h);
-        box(ctx, x, y, w, h, 0xFF7A1262, over ? 0xFFFF9AE4 : PINK);
-        ctx.fillGradient(x + 1, y + 1, x + w - 1, y + h - 1, over ? 0xFFFF2FD0 : 0xFFB5108E, over ? 0xFFB0088A : 0xFF5E0A4C);
+        box(ctx, x, y, w, h, 0xFF393044, over ? 0xFFD9A8FF : 0xFFB66BFF);
+        ctx.fillGradient(x + 1, y + 1, x + w - 1, y + h - 1, over ? 0xFFD19AFF : 0xFF9A62E8, over ? 0xFF9A62E8 : 0xFF6840A8);
         center(ctx, label, x + w / 2, y + (h - 8) / 2, WHITE);
         hits.add(new Hit(x, y, w, h, action));
     }

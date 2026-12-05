@@ -65,7 +65,7 @@ public class Seller {
             case PARADO -> {
                 if (client.currentScreen != null) { triggeredAt = 0; return; }
                 long now = System.currentTimeMillis();
-                if (now - lastEnd < 500) return;
+                if (now - lastEnd < 50) return;
                 boolean has = client.player.getInventory().getMainStacks().stream().anyMatch(Seller::canSell);
                 boolean full = client.player.getInventory().getEmptySlot() == -1;
                 boolean time = now - lastEnd >= c.delayMs;

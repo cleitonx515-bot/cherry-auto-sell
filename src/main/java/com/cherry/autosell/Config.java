@@ -39,7 +39,12 @@ public class Config {
         try {
             if (Files.exists(file())) {
                 Config c = GSON.fromJson(Files.readString(file()), Config.class);
-                if (c != null) return c;
+                if (c != null) {
+                    c.openDelayMs = Math.max(50, Math.min(10000, c.openDelayMs));
+                    c.confirmDelayMs = Math.max(50, Math.min(10000, c.confirmDelayMs));
+                    c.delayMs = Math.max(50, Math.min(10000, c.delayMs));
+                    return c;
+                }
             }
         } catch (Exception e) { e.printStackTrace(); }
         return new Config();

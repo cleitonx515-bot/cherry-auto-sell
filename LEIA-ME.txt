@@ -1,0 +1,16 @@
+CHERRY AUTO SELL - Fabric 1.21.11
+
+ATENCAO: confira as regras do servidor. Automacao pode dar ban.
+
+COMPILAR (precisa de Java 21 e Gradle 9.2+):
+  gradle build
+O mod fica em build/libs/cherry-auto-sell-1.0.0.jar
+
+SEM INSTALAR NADA: envie o conteudo desta pasta (incluindo .github)
+para um repositorio no GitHub, abra a aba Actions e baixe o arquivo "mod".
+
+INSTALAR: Fabric Loader + Fabric API + o .jar na pasta mods.
+
+USAR: Shift direito abre o menu. Marque os itens em "Para vender",
+volte ao Inicio, ligue e salve. A venda comeca quando o menu fecha.
+Ela sempre comeca desligada ao entrar no jogo.

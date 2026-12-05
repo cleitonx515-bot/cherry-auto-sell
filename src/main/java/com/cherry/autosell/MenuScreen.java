@@ -16,9 +16,9 @@ import java.util.*;
 
 public class MenuScreen extends Screen {
     private enum Page {
-        INICIO("Início", Items.SWEET_BERRIES), VENDER("Para vender", Items.CHEST),
-        PROTEGIDOS("Protegidos", Items.SHIELD), HISTORICO("Histórico", Items.BOOK),
-        CONFIG("Configurações", Items.COMPARATOR);
+        INICIO("Início", Items.SWEET_BERRIES), VENDAS("Vendas", Items.EMERALD),
+        VENDER("Itens", Items.CHEST), PROTEGIDOS("Protegidos", Items.SHIELD),
+        CONFIG("Opções", Items.COMPARATOR);
         final String label; final Item icon;
         Page(String l, Item i) { label = l; icon = i; }
     }
@@ -50,13 +50,13 @@ public class MenuScreen extends Screen {
             setInitialFocus(search);
             filter();
         } else if (page == Page.CONFIG) {
-            field(100, CherryClient.config.command, s -> CherryClient.config.command = s.replace("/", "").trim());
-            field(138, CherryClient.config.guiTitle, s -> CherryClient.config.guiTitle = s.trim());
+            field(151, CherryClient.config.command, s -> CherryClient.config.command = s.replace("/", "").trim());
+            field(175, CherryClient.config.guiTitle, s -> CherryClient.config.guiTitle = s.trim());
         }
     }
 
     private void field(int y, String value, java.util.function.Consumer<String> save) {
-        TextFieldWidget f = new TextFieldWidget(textRenderer, left + 260, top + y, 106, 16, Text.empty());
+        TextFieldWidget f = new TextFieldWidget(textRenderer, left + 262, top + y + 0, 106, 16, Text.empty());
         f.setText(value);
         f.setChangedListener(save);
         addDrawableChild(f);
@@ -72,23 +72,29 @@ public class MenuScreen extends Screen {
 
     @Override
     public void renderBackground(DrawContext ctx, int mx, int my, float delta) {
-        ctx.fill(0, 0, width, height, 0x90000000);
+        ctx.fillGradient(0, 0, width, height, 0x90100010, 0xC0300828);
+        for (int i = 4; i > 0; i--) {
+            int glow = ((0x38 - i * 10) << 24) | 0xFF30C8;
+            ctx.fill(left - i, top - i + 1, left + W + i, top + H + i - 1, glow);
+        }
         box(ctx, left, top, W, H, DARK, PINK);
-        ctx.fill(left + 98, top + 6, left + 99, top + H - 6, BORDER);
+        ctx.fillGradient(left + 2, top + 2, left + W - 2, top + H - 2, 0xFF2A0A24, 0xFF0E040C);
+        ctx.fillGradient(left + 98, top + 8, left + 99, top + H / 2, 0x00E612B4, PINK);
+        ctx.fillGradient(left + 98, top + H / 2, left + 99, top + H - 8, PINK, 0x00E612B4);
     }
 
     @Override
     public void render(DrawContext ctx, int mx, int my, float delta) {
         hits.clear();
-        cherry(ctx, left + 36, top + 8);
-        center(ctx, "§lCherry", left + 49, top + 36, PINK);
-        center(ctx, "§lAuto Sell", left + 49, top + 47, WHITE);
+        cherry(ctx, left + 27, top + 5);
+        bigText(ctx, "§lCherry", left + 49, top + 35, 1.4f, 0xFFFF2FC8);
+        bigText(ctx, "§lAuto Sell", left + 49, top + 49, 1.2f, WHITE);
         int y = top + 66;
         for (Page p : Page.values()) {
             box(ctx, left + 6, y, 86, 22, p == page ? 0xFF8A0E6C : ROW, p == page ? PINK : BORDER);
             ctx.drawItem(new ItemStack(p.icon), left + 9, y + 3);
             text(ctx, p.label, left + 27, y + 7, WHITE);
-            hits.add(new Hit(left + 6, y, 86, 22, () -> { page = p; query = ""; scroll = 0; waitingKey = false; clearAndInit(); }));
+            hits.add(new Hit(left + 6, y, 86, 22, () -> open(p)));
             y += 26;
         }
         text(ctx, "§l" + page.label, left + 108, top + 10, PINK);
@@ -98,28 +104,142 @@ public class MenuScreen extends Screen {
             case INICIO -> home(ctx, mx, my);
             case VENDER -> grid(ctx, mx, my, CherryClient.config.sell, "Clique para marcar");
             case PROTEGIDOS -> grid(ctx, mx, my, CherryClient.config.protect, "Nunca são vendidos");
-            case HISTORICO -> history(ctx, mx, my);
+            case VENDAS -> sales(ctx, mx, my);
             case CONFIG -> settings(ctx, mx, my);
         }
         super.render(ctx, mx, my, delta);
+        decorate(ctx);
+    }
+
+    private void decorate(DrawContext ctx) {
+        if (CherryClient.config.flowers) {
+        flower(ctx, left - 8, top - 6, 3);
+        flower(ctx, left + 12, top - 8, 2);
+        flower(ctx, left + W - 44, top - 9, 2);
+        flower(ctx, left + W - 6, top + 20, 2);
+        flower(ctx, left - 9, top + H - 18, 3);
+        flower(ctx, left + 10, top + H - 5, 2);
+        flower(ctx, left + W - 8, top + H - 14, 3);
+        flower(ctx, left - 12, top + 100, 2);
+        flower(ctx, left + W + 1, top + 130, 2);
+        }
+        long t = System.currentTimeMillis();
+        int[][] stars = {{8, 12}, {88, 8}, {86, 52}, {10, 50}, {230, -9}, {160, 236}};
+        for (int i = 0; i < stars.length; i++) {
+            int x = left + stars[i][0], y = top + stars[i][1];
+            int color = (t / 400 + i) % 3 == 0 ? WHITE : 0xFFFF6AD8;
+            ctx.fill(x, y - 2, x + 1, y + 3, color);
+            ctx.fill(x - 2, y, x + 3, y + 1, color);
+        }
+        // petalas caindo
+        for (int i = 0; i < (CherryClient.config.petals ? 14 : 0); i++) {
+            int x = (int) ((i * 73 + t / 90) % Math.max(1, width));
+            int y = (int) ((i * 47 + t / (35 + i % 4 * 8)) % Math.max(1, height));
+            if (x > left - 6 && x < left + W + 3 && y > top - 4 && y < top + H + 2) continue;
+            ctx.fill(x, y, x + 3, y + 2, 0xCCFF7AD9);
+            ctx.fill(x + 1, y + 2, x + 4, y + 3, 0xCCE612B4);
+        }
+    }
+
+    private void flower(DrawContext ctx, int x, int y, int size) {
+        sprite(ctx, new String[]{
+                "..pp.pp..", ".pllplLp.", ".plllllp.", "pplyyylpp", "pllyoyllp",
+                ".plyyylp.", ".pllLlllp", ".pllpllp.", "..pp.pp.."}, x, y, size);
+    }
+
+    private void sprite(DrawContext ctx, String[] art, int x, int y, int size) {
+        for (int r = 0; r < art.length; r++) {
+            for (int c = 0; c < art[r].length(); c++) {
+                int color = switch (art[r].charAt(c)) {
+                    case 'p' -> 0xFFE0409F;
+                    case 'l' -> 0xFFFF8AD8;
+                    case 'L' -> 0xFFFFC2EC;
+                    case 'y' -> 0xFFC2187A;
+                    case 'o' -> 0xFFFFD36A;
+                    case 'k' -> 0xFF3A042C;
+                    case 'm' -> 0xFFE612B4;
+                    case 'd' -> 0xFF9C0A78;
+                    case 'w' -> 0xFFFFB8EC;
+                    case 'g' -> 0xFF22D63A;
+                    case 'G' -> 0xFF0E7A22;
+                    default -> 0;
+                };
+                if (color != 0) ctx.fill(x + c * size, y + r * size, x + (c + 1) * size, y + (r + 1) * size, color);
+            }
+        }
+    }
+
+    private void bigText(DrawContext ctx, String s, int cx, int y, float scale, int color) {
+        ctx.getMatrices().pushMatrix();
+        ctx.getMatrices().translate((float) cx, (float) y);
+        ctx.getMatrices().scale(scale, scale);
+        center(ctx, s, 0, 0, color);
+        ctx.getMatrices().popMatrix();
     }
 
     private void home(DrawContext ctx, int mx, int my) {
         Config c = CherryClient.config;
         boolean on = CherryClient.SELLER.enabled;
-        row(ctx, 28, "Status da Venda", on ? "Venda automática ativada!" : "Venda desativada");
-        button(ctx, left + 316, top + 35, 50, 20, on ? "ON" : "OFF", mx, my, () -> CherryClient.SELLER.enabled = !on);
-        row(ctx, 66, "Delay da Venda", "Tempo entre vendas");
-        center(ctx, c.delayMs + " ms", left + 282, top + 79, WHITE);
-        button(ctx, left + 318, top + 73, 22, 20, "-", mx, my, () -> c.delayMs = Math.max(500, c.delayMs - 500));
-        button(ctx, left + 344, top + 73, 22, 20, "+", mx, my, () -> c.delayMs = Math.min(600000, c.delayMs + 500));
-        row(ctx, 104, "Tecla para Abrir", "Clique para trocar");
-        button(ctx, left + 276, top + 111, 90, 20,
-                waitingKey ? "Aperte..." : CherryClient.openKey.getBoundKeyLocalizedText().getString(), mx, my, () -> waitingKey = true);
-        row(ctx, 142, "Quando vender", "Cheio, tempo ou ambos");
-        button(ctx, left + 306, top + 149, 60, 20, c.mode.name(), mx, my,
+        text(ctx, "Bem-vindo, " + client.getSession().getUsername() + "!", left + 108, top + 26, WHITE);
+        line(ctx, 40, "Status do mod", on ? "Venda ativada" : "Venda desativada");
+        toggle(ctx, left + 320, top + 41, on, () -> CherryClient.SELLER.enabled = !on);
+        stat(ctx, 108, "Vendas", String.valueOf(c.totalSales));
+        stat(ctx, 241, "Itens enviados", String.valueOf(c.totalItems));
+        text(ctx, "Vendas recentes", left + 108, top + 104, PINK);
+        if (c.history.isEmpty()) text(ctx, "Nenhuma venda ainda.", left + 108, top + 118, GRAY);
+        for (int i = 0; i < Math.min(5, c.history.size()); i++) text(ctx, c.history.get(i), left + 108, top + 118 + i * 12, WHITE);
+        text(ctx, "Acesso rápido", left + 108, top + 185, PINK);
+        button(ctx, left + 108, top + 198, 84, 20, "Vendas", mx, my, () -> open(Page.VENDAS));
+        button(ctx, left + 197, top + 198, 84, 20, "Itens", mx, my, () -> open(Page.VENDER));
+        button(ctx, left + 286, top + 198, 84, 20, "Protegidos", mx, my, () -> open(Page.PROTEGIDOS));
+    }
+
+    private void stat(DrawContext ctx, int x, String title, String value) {
+        box(ctx, left + x, top + 66, 129, 32, ROW, PINK);
+        center(ctx, value, left + x + 64, top + 71, WHITE);
+        center(ctx, title, left + x + 64, top + 85, GRAY);
+    }
+
+    private void sales(DrawContext ctx, int mx, int my) {
+        Config c = CherryClient.config;
+        number(ctx, mx, my, 28, "Delay entre itens", c.itemDelayMs + " ms",
+                () -> c.itemDelayMs = Math.max(50, c.itemDelayMs - 50), () -> c.itemDelayMs = Math.min(2000, c.itemDelayMs + 50));
+        number(ctx, mx, my, 52, "Delay para abrir GUI", c.openDelayMs + " ms",
+                () -> c.openDelayMs = Math.max(0, c.openDelayMs - 250), () -> c.openDelayMs = Math.min(10000, c.openDelayMs + 250));
+        number(ctx, mx, my, 76, "Pilhas por venda", c.maxStacks == 0 ? "Todas" : String.valueOf(c.maxStacks),
+                () -> c.maxStacks = Math.max(0, c.maxStacks - 1), () -> c.maxStacks = Math.min(36, c.maxStacks + 1));
+        number(ctx, mx, my, 100, "Intervalo dos lotes", c.delayMs + " ms",
+                () -> c.delayMs = Math.max(500, c.delayMs - 500), () -> c.delayMs = Math.min(600000, c.delayMs + 500));
+        line(ctx, 124, "Quando vender", null);
+        button(ctx, left + 306, top + 125, 64, 20, c.mode.name(), mx, my,
                 () -> c.mode = Config.Mode.values()[(c.mode.ordinal() + 1) % 3]);
-        button(ctx, left + 108, top + 192, 262, 24, "Salvar", mx, my, this::close);
+        line(ctx, 148, "Vender todos os blocos", null);
+        toggle(ctx, left + 320, top + 149, c.sellAllBlocks, () -> c.sellAllBlocks = !c.sellAllBlocks);
+        line(ctx, 172, "Ligar ao entrar", null);
+        toggle(ctx, left + 320, top + 173, c.autoStart, () -> c.autoStart = !c.autoStart);
+        number(ctx, mx, my, 196, "Pausar após vendas", c.pauseAfter == 0 ? "Nunca" : String.valueOf(c.pauseAfter),
+                () -> c.pauseAfter = Math.max(0, c.pauseAfter - 5), () -> c.pauseAfter = Math.min(1000, c.pauseAfter + 5));
+    }
+
+    private void line(DrawContext ctx, int y, String title, String sub) {
+        box(ctx, left + 104, top + y, 270, 22, ROW, BORDER);
+        text(ctx, title, left + 110, top + y + (sub == null ? 7 : 3), WHITE);
+        if (sub != null) text(ctx, sub, left + 110, top + y + 13, GRAY);
+    }
+
+    private void number(DrawContext ctx, int mx, int my, int y, String title, String value, Runnable less, Runnable more) {
+        line(ctx, y, title, null);
+        button(ctx, left + 244, top + y + 1, 20, 20, "-", mx, my, less);
+        center(ctx, value, left + 307, top + y + 7, WHITE);
+        button(ctx, left + 350, top + y + 1, 20, 20, "+", mx, my, more);
+    }
+
+    private void open(Page p) {
+        page = p;
+        query = "";
+        scroll = 0;
+        waitingKey = false;
+        clearAndInit();
     }
 
     private void grid(DrawContext ctx, int mx, int my, Set<String> selected, String help) {
@@ -143,29 +263,43 @@ public class MenuScreen extends Screen {
         if (hover != null) ctx.drawTooltip(textRenderer, hover.getName(), mx, my);
     }
 
-    private void history(DrawContext ctx, int mx, int my) {
-        List<String> h = CherryClient.config.history;
-        if (h.isEmpty()) text(ctx, "Nenhuma venda ainda.", left + 108, top + 34, GRAY);
-        for (int i = 0; i < Math.min(13, h.size()); i++) text(ctx, h.get(i), left + 108, top + 32 + i * 13, WHITE);
-        button(ctx, left + 300, top + 208, 70, 16, "Limpar", mx, my, h::clear);
-    }
-
     private void settings(DrawContext ctx, int mx, int my) {
         Config c = CherryClient.config;
-        row(ctx, 28, "Proteger especiais", "Encantados/renomeados");
-        button(ctx, left + 316, top + 35, 50, 20, c.keepSpecial ? "ON" : "OFF", mx, my, () -> c.keepSpecial = !c.keepSpecial);
-        row(ctx, 90, "Comando", "Sem a barra /");
-        row(ctx, 128, "Título do menu", "Nome da GUI");
+        line(ctx, 28, "Tecla para abrir", null);
+        button(ctx, left + 280, top + 29, 90, 20,
+                waitingKey ? "Aperte..." : CherryClient.openKey.getBoundKeyLocalizedText().getString(), mx, my, () -> waitingKey = true);
+        line(ctx, 52, "Notificações", null);
+        toggle(ctx, left + 320, top + 53, c.notifications, () -> c.notifications = !c.notifications);
+        line(ctx, 76, "Flores no menu", null);
+        toggle(ctx, left + 320, top + 77, c.flowers, () -> c.flowers = !c.flowers);
+        line(ctx, 100, "Pétalas caindo", null);
+        toggle(ctx, left + 320, top + 101, c.petals, () -> c.petals = !c.petals);
+        line(ctx, 124, "Proteger encantados", null);
+        toggle(ctx, left + 320, top + 125, c.keepSpecial, () -> c.keepSpecial = !c.keepSpecial);
+        line(ctx, 148, "Comando (sem /)", null);
+        line(ctx, 172, "Título do Sell GUI", null);
+        button(ctx, left + 108, top + 200, 262, 22, "Salvar configurações", mx, my, c::save);
     }
 
-    private void row(DrawContext ctx, int y, String title, String sub) {
-        box(ctx, left + 104, top + y, 270, 34, ROW, BORDER);
-        text(ctx, title, left + 112, top + y + 7, WHITE);
-        text(ctx, sub, left + 112, top + y + 20, GRAY);
+    private void toggle(DrawContext ctx, int x, int y, boolean on, Runnable action) {
+        pill(ctx, x, y, 50, 20, PINK);
+        pill(ctx, x + 1, y + 1, 48, 18, on ? 0xFFC80E9C : 0xFF1A0816);
+        pill(ctx, on ? x + 31 : x + 3, y + 3, 16, 14, on ? WHITE : 0xFF8A6A84);
+        center(ctx, on ? "ON" : "OFF", on ? x + 16 : x + 34, y + 6, WHITE);
+        hits.add(new Hit(x, y, 50, 20, action));
+    }
+
+    private void pill(DrawContext ctx, int x, int y, int w, int h, int color) {
+        ctx.fill(x + 4, y, x + w - 4, y + h, color);
+        ctx.fill(x + 2, y + 1, x + w - 2, y + h - 1, color);
+        ctx.fill(x + 1, y + 2, x + w - 1, y + h - 2, color);
+        ctx.fill(x, y + 4, x + w, y + h - 4, color);
     }
 
     private void button(DrawContext ctx, int x, int y, int w, int h, String label, int mx, int my, Runnable action) {
-        box(ctx, x, y, w, h, in(mx, my, x, y, w, h) ? PINK : 0xFF7A1262, PINK);
+        boolean over = in(mx, my, x, y, w, h);
+        box(ctx, x, y, w, h, 0xFF7A1262, over ? 0xFFFF9AE4 : PINK);
+        ctx.fillGradient(x + 1, y + 1, x + w - 1, y + h - 1, over ? 0xFFFF2FD0 : 0xFFB5108E, over ? 0xFFB0088A : 0xFF5E0A4C);
         center(ctx, label, x + w / 2, y + (h - 8) / 2, WHITE);
         hits.add(new Hit(x, y, w, h, action));
     }
@@ -177,13 +311,21 @@ public class MenuScreen extends Screen {
     }
 
     private void cherry(DrawContext ctx, int x, int y) {
-        ctx.fill(x + 13, y + 2, x + 16, y + 14, 0xFF1FBF2A);
-        ctx.fill(x + 7, y + 10, x + 14, y + 13, 0xFF1FBF2A);
-        ctx.fill(x + 15, y, x + 23, y + 5, 0xFF2EE63A);
-        box(ctx, x, y + 12, 13, 13, PINK, 0xFF6E0855);
-        box(ctx, x + 14, y + 10, 13, 13, PINK, 0xFF6E0855);
-        ctx.fill(x + 3, y + 15, x + 6, y + 18, 0xFFFF8FE0);
-        ctx.fill(x + 17, y + 13, x + 20, y + 16, 0xFFFF8FE0);
+        sprite(ctx, new String[]{
+                "...........ggg........",
+                "........GggGgggg......",
+                ".......GgG..GGg.......",
+                "......G..G............",
+                ".....G....G...........",
+                "..kkkGkk..G...........",
+                ".kmmmmmmk.kGkkk.......",
+                "kmwwmmmmmkmmmmmmk.....",
+                "kmwmmmmmkmwwmmmmmk....",
+                "kmmmmmmdkmwmmmmmmk....",
+                "kdmmmmddkmmmmmmmdk....",
+                ".kddddddkdmmmmmddk....",
+                "..kkddkk.kddddddk.....",
+                "....kk....kkkkkk......"}, x, y, 2);
     }
 
     private void text(DrawContext ctx, String s, int x, int y, int color) { ctx.drawTextWithShadow(textRenderer, s, x, y, color); }

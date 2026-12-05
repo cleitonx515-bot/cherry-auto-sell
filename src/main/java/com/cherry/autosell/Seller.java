@@ -1,8 +1,10 @@
 package com.cherry.autosell;
 
+import net.minecraft.block.ShulkerBoxBlock;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.ingame.GenericContainerScreen;
 import net.minecraft.component.DataComponentTypes;
+import net.minecraft.item.BlockItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.registry.Registries;
 import net.minecraft.screen.GenericContainerScreenHandler;
@@ -20,23 +22,36 @@ public class Seller {
     private long lastEnd = 0;
     private int ticks = 0;
     private int moved = 0;
+    private int stacks = 0;
     private int syncId = -1;
+    private int sessionSales = 0;
+    private boolean inWorld = false;
+    private long triggeredAt = 0;
 
     public static boolean canSell(ItemStack stack) {
         if (stack.isEmpty()) return false;
         Config c = CherryClient.config;
         String id = Registries.ITEM.getId(stack.getItem()).toString();
-        if (!c.sell.contains(id) || c.protect.contains(id)) return false;
+        boolean block = c.sellAllBlocks && stack.getItem() instanceof BlockItem b
+                && !(b.getBlock() instanceof ShulkerBoxBlock);
+        if (c.protect.contains(id) || !(c.sell.contains(id) || block)) return false;
         return !c.keepSpecial || (!stack.hasEnchantments() && stack.get(DataComponentTypes.CUSTOM_NAME) == null);
     }
 
     public void tick(MinecraftClient client) {
         if (client.player == null || client.world == null) {
             enabled = false;
+            inWorld = false;
             state = State.PARADO;
             return;
         }
         Config c = CherryClient.config;
+        if (!inWorld) {
+            inWorld = true;
+            sessionSales = 0;
+            lastEnd = System.currentTimeMillis() + 5000;
+            if (c.autoStart) enabled = true;
+        }
         if (!enabled) {
             if (state == State.MOVENDO) finish(client, true);
             state = State.PARADO;
@@ -45,11 +60,21 @@ public class Seller {
         ticks++;
         switch (state) {
             case PARADO -> {
-                if (client.currentScreen != null) return;
-                if (System.currentTimeMillis() - lastEnd < Math.max(500, c.delayMs)) return;
+                if (client.currentScreen != null) { triggeredAt = 0; return; }
+                long now = System.currentTimeMillis();
+                if (now - lastEnd < 500) return;
                 boolean has = client.player.getInventory().getMainStacks().stream().anyMatch(Seller::canSell);
                 boolean full = client.player.getInventory().getEmptySlot() == -1;
-                if (!has || (c.mode == Config.Mode.CHEIO && !full)) return;
+                boolean time = now - lastEnd >= c.delayMs;
+                boolean go = switch (c.mode) {
+                    case CHEIO -> full && time;
+                    case TEMPO -> time;
+                    case AMBOS -> full || time;
+                };
+                if (!has || !go) { triggeredAt = 0; return; }
+                if (triggeredAt == 0) triggeredAt = now;
+                if (now - triggeredAt < c.openDelayMs) return;
+                triggeredAt = 0;
                 client.player.networkHandler.sendChatCommand(c.command);
                 state = State.ESPERANDO;
                 ticks = 0;
@@ -61,6 +86,7 @@ public class Seller {
                     state = State.MOVENDO;
                     ticks = 0;
                     moved = 0;
+                    stacks = 0;
                 } else if (ticks > 100) {
                     enabled = false;
                     state = State.PARADO;
@@ -72,15 +98,16 @@ public class Seller {
                     finish(client, false);
                     return;
                 }
-                if (ticks < 5 || ticks % 2 != 0) return;
+                if (ticks < 5 || ticks % Math.max(1, c.itemDelayMs / 50) != 0) return;
                 int size = handler.getInventory().size();
                 boolean space = false;
                 for (int i = 0; i < size; i++) if (!handler.getSlot(i).hasStack()) space = true;
-                if (space) {
+                if (space && (c.maxStacks == 0 || stacks < c.maxStacks)) {
                     for (int i = size; i < handler.slots.size(); i++) {
                         Slot slot = handler.getSlot(i);
                         if (canSell(slot.getStack())) {
                             moved += slot.getStack().getCount();
+                            stacks++;
                             client.interactionManager.clickSlot(syncId, slot.id, 0, SlotActionType.QUICK_MOVE, client.player);
                             return;
                         }
@@ -97,7 +124,16 @@ public class Seller {
             Config c = CherryClient.config;
             c.history.add(0, LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM HH:mm:ss")) + " - " + moved + " itens enviados");
             while (c.history.size() > 50) c.history.remove(c.history.size() - 1);
+            c.totalItems += moved;
+            c.totalSales++;
+            sessionSales++;
             c.save();
+            if (c.notifications) client.player.sendMessage(Text.literal("§d[Cherry] §f" + moved + " itens enviados para venda."), true);
+            if (c.pauseAfter > 0 && sessionSales >= c.pauseAfter) {
+                enabled = false;
+                sessionSales = 0;
+                client.player.sendMessage(Text.literal("§d[Cherry] §fLimite de vendas atingido. Venda pausada."), false);
+            }
         }
         moved = 0;
         lastEnd = System.currentTimeMillis();

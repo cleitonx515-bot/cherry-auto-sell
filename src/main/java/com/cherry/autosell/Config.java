@@ -15,6 +15,17 @@ public class Config {
     public String command = "sell";
     public String guiTitle = "sell";
     public boolean keepSpecial = true;
+    public int itemDelayMs = 100;
+    public int openDelayMs = 0;
+    public int maxStacks = 0; // 0 = todos
+    public boolean sellAllBlocks = false;
+    public boolean autoStart = false;
+    public int pauseAfter = 0; // 0 = nunca
+    public boolean notifications = true;
+    public boolean flowers = true;
+    public boolean petals = true;
+    public long totalItems = 0;
+    public long totalSales = 0;
     public Set<String> sell = new HashSet<>();
     public Set<String> protect = new HashSet<>();
     public List<String> history = new ArrayList<>();

@@ -26,7 +26,7 @@ public final class RadarManager {
                 .map(name -> name.toLowerCase(Locale.ROOT))
                 .collect(Collectors.toSet());
         String found = client.getNetworkHandler().getPlayerList().stream()
-                .map(entry -> entry.getProfile().getName())
+                .map(entry -> entry.getProfile().name())
                 .filter(name -> name != null && watched.contains(name.toLowerCase(Locale.ROOT)))
                 .findFirst().orElse(null);
 

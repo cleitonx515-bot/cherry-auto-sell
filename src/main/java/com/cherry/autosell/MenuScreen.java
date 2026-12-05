@@ -4,6 +4,7 @@ import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.input.KeyInput;
+import net.minecraft.client.input.CharInput;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
@@ -469,18 +470,19 @@ public class MenuScreen extends Screen {
     }
 
     @Override
-    public boolean charTyped(char chr, int modifiers) {
-        if (focusedField != InputField.NONE && !Character.isISOControl(chr)) {
+    public boolean charTyped(CharInput input) {
+        String typed = input.asString();
+        if (focusedField != InputField.NONE && input.isValidChar() && !typed.isEmpty()) {
             Config c = CherryClient.config;
-            if (focusedField == InputField.SERVER && c.serverAddress.length() < 128) {
-                c.serverAddress += chr;
-            } else if (focusedField == InputField.PASSWORD && c.loginPassword.length() < 128) {
-                c.loginPassword += chr;
+            if (focusedField == InputField.SERVER && c.serverAddress.length() + typed.length() <= 128) {
+                c.serverAddress += typed;
+            } else if (focusedField == InputField.PASSWORD && c.loginPassword.length() + typed.length() <= 128) {
+                c.loginPassword += typed;
             }
             c.save();
             return true;
         }
-        return super.charTyped(chr, modifiers);
+        return super.charTyped(input);
     }
 
     @Override

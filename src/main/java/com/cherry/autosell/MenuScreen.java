@@ -36,8 +36,11 @@ public class MenuScreen extends Screen {
 
     @Override
     protected void init() {
-        scale = Math.min(width / (double) DESIGN_W, height / (double) DESIGN_H);
-        scale = Math.max(0.35, scale);
+        // Compact window: target roughly half the screen width on common GUI scales.
+        // Keep the complete menu visible and centered instead of filling the viewport.
+        scale = Math.min(width / (double) DESIGN_W, height / (double) DESIGN_H) * 0.45;
+        scale = Math.min(scale, 0.48);
+        scale = Math.max(0.30, scale);
         offsetX = (width - DESIGN_W * scale) / 2.0;
         offsetY = (height - DESIGN_H * scale) / 2.0;
     }
@@ -156,10 +159,14 @@ public class MenuScreen extends Screen {
     private void drawSlider(DrawContext ctx, int x, int y, int w, int value, int min, int max, int step, IntConsumer setter) {
         int clamped = Math.max(min, Math.min(max, value));
         int knobX = x + (int) Math.round((clamped - min) * (double) w / (max - min));
-        round(ctx, x, y, w, 7, TRACK);
-        round(ctx, x, y, Math.max(1, knobX - x), 7, PURPLE);
-        round(ctx, knobX - 9, y - 6, 18, 19, PURPLE);
-        round(ctx, knobX - 4, y, 8, 8, 0xFFF6EFFF);
+        // Minimal Cherry slider: thin track and a compact round thumb.
+        round(ctx, x, y + 1, w, 4, TRACK);
+        round(ctx, x, y + 1, Math.max(1, knobX - x), 4, 0xFF8057D5);
+
+        // Small circular thumb with a light rim and purple center.
+        drawCircle(ctx, knobX, y + 3, 7, 0xFFE9DFFF);
+        drawCircle(ctx, knobX, y + 3, 5, PURPLE);
+        drawCircle(ctx, knobX, y + 3, 2, 0xFFFFFFFF);
         sliders.add(new Slider(x, y - 12, w, min, max, step, setter));
     }
 
@@ -268,6 +275,16 @@ public class MenuScreen extends Screen {
 
     private void separator(DrawContext ctx, int y) { fill(ctx, 250, y, 762, y + 1, 0xFF30323A); }
     private void dot(DrawContext ctx, int x, int y, int color) { round(ctx, x, y, 11, 11, color); }
+
+    // Rasterized circle using horizontal spans; avoids the diamond-shaped thumb
+    // produced by stretching the rounded-rectangle helper into a square.
+    private void drawCircle(DrawContext ctx, int centerX, int centerY, int radius, int color) {
+        int r2 = radius * radius;
+        for (int dy = -radius; dy <= radius; dy++) {
+            int dx = (int) Math.floor(Math.sqrt(r2 - dy * dy));
+            fill(ctx, centerX - dx, centerY + dy, centerX + dx + 1, centerY + dy + 1, color);
+        }
+    }
 
     private void round(DrawContext ctx, int x, int y, int w, int h, int color) {
         int radius = Math.min(9, Math.min(w / 2, h / 2));

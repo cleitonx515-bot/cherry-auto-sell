@@ -238,6 +238,14 @@ public class MenuScreen extends Screen {
             text(ctx, "Notificações de venda", 250, 190, TEXT, true);
             drawSwitch(ctx, 708, 183, c.notifications, () -> { c.notifications = !c.notifications; c.save(); });
         }
+
+        if (page == Page.HUD) {
+            round(ctx, 228, 239, 557, 100, PANEL);
+            text(ctx, "Tamanho do HUD", 250, 261, TEXT, true);
+            text(ctx, "Arraste para aumentar ou diminuir", 250, 285, MUTED, false);
+            textRight(ctx, c.hudScalePercent + "%", 762, 261, PURPLE, true);
+            drawSlider(ctx, 250, 312, 512, c.hudScalePercent, 70, 160, 5, v -> { c.hudScalePercent = v; c.save(); });
+        }
     }
 
     private void drawSwitch(DrawContext ctx, int x, int y, boolean on, Runnable action) {

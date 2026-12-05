@@ -26,6 +26,7 @@ public class Config {
     public boolean hud = true;
     // HUD layout: percentages keep the position valid across different GUI resolutions.
     public int hudScalePercent = 100;
+    public int menuScalePercent = 140;
     public int hudXPercent = 0;
     public int hudYPercent = 0;
     // Supported palette keys: PURPLE, GREEN, BLUE, PINK, CYAN, ORANGE, RED, GOLD.
@@ -53,6 +54,7 @@ public class Config {
                     c.openDelayMs = clamp(c.openDelayMs, 0, 5000);
                     c.confirmDelayMs = clamp(c.confirmDelayMs, 0, 5000);
                     c.maxStacks = clamp(c.maxStacks, 0, 36);
+                    c.menuScalePercent = clamp(c.menuScalePercent, 80, 220);
                     c.hudScalePercent = clamp(c.hudScalePercent, 70, 160);
                     c.hudXPercent = clamp(c.hudXPercent, 0, 100);
                     c.hudYPercent = clamp(c.hudYPercent, 0, 100);

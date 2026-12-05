@@ -38,9 +38,9 @@ public class MenuScreen extends Screen {
     protected void init() {
         // Compact window: target roughly half the screen width on common GUI scales.
         // Keep the complete menu visible and centered instead of filling the viewport.
-        scale = Math.min(width / (double) DESIGN_W, height / (double) DESIGN_H) * 0.45;
-        scale = Math.min(scale, 0.48);
-        scale = Math.max(0.30, scale);
+        double fit = Math.min(width / (double) DESIGN_W, height / (double) DESIGN_H);
+        double base = Math.max(0.30, Math.min(fit * 0.45, 0.48));
+        scale = Math.min(base * CherryClient.config.menuScalePercent / 100.0, fit * 0.98);
         offsetX = (width - DESIGN_W * scale) / 2.0;
         offsetY = (height - DESIGN_H * scale) / 2.0;
     }
@@ -245,7 +245,24 @@ public class MenuScreen extends Screen {
             text(ctx, "Arraste para aumentar ou diminuir", 250, 285, MUTED, false);
             textRight(ctx, c.hudScalePercent + "%", 762, 261, PURPLE, true);
             drawSlider(ctx, 250, 312, 512, c.hudScalePercent, 70, 160, 5, v -> { c.hudScalePercent = v; c.save(); });
+
+            round(ctx, 228, 353, 557, 80, PANEL);
+            text(ctx, "Tamanho do menu", 250, 375, TEXT, true);
+            text(ctx, c.menuScalePercent + "%", 250, 403, PURPLE, true);
+            sizeButton(ctx, 618, "-", -20);
+            sizeButton(ctx, 698, "+", 20);
         }
+    }
+
+    private void sizeButton(DrawContext ctx, int x, String label, int change) {
+        round(ctx, x, 370, 64, 46, PURPLE);
+        centered(ctx, label, x + 32, 389, TEXT, true);
+        hits.add(new Hit(x, 370, 64, 46, () -> {
+            Config c = CherryClient.config;
+            c.menuScalePercent = Math.max(80, Math.min(220, c.menuScalePercent + change));
+            c.save();
+            clearAndInit();
+        }));
     }
 
     private void drawSwitch(DrawContext ctx, int x, int y, boolean on, Runnable action) {

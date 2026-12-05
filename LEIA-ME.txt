@@ -1,16 +1,28 @@
-CHERRY AUTO SELL - Fabric 1.21.11
+CHERRY AUTO SELL 1.1.1 - Fabric 1.21.11
 
-ATENCAO: confira as regras do servidor. Automacao pode dar ban.
+REQUISITOS
+- Minecraft 1.21.11
+- Fabric Loader
+- Fabric API
+- Java 21
 
-COMPILAR (precisa de Java 21 e Gradle 9.2+):
-  gradle build
-O mod fica em build/libs/cherry-auto-sell-1.0.0.jar
+COMPILAR
+- Execute: gradle build
+- O arquivo sera gerado em build/libs/cherry-auto-sell-1.1.1.jar
+- Tambem e possivel baixar o artefato "mod" pela aba Actions do GitHub.
 
-SEM INSTALAR NADA: envie o conteudo desta pasta (incluindo .github)
-para um repositorio no GitHub, abra a aba Actions e baixe o arquivo "mod".
+ATALHOS
+- Shift direito: abrir o menu
+- F10 ou Esc: fechar o menu
+- Insert: ligar/desligar o Auto Sell
+- A tecla de ligar/desligar pode ser alterada dentro do menu.
 
-INSTALAR: Fabric Loader + Fabric API + o .jar na pasta mods.
+INTERFACE
+- Menu redesenhado com as abas Vendas, Radar, Conexao, HUD e Aparencia.
+- Radar mostra contagem de itens vendaveis, protegidos e selecionados no inventario.
+- Configuracoes antigas incompletas sao normalizadas ao carregar para evitar erros.
+- Os tres delays variam de 0 a 5000 ms, em incrementos de 10 ms.
+- As configuracoes sao salvas em config/cherryautosell.json.
 
-USAR: Shift direito abre o menu. Marque os itens em "Para vender",
-volte ao Inicio, ligue e salve. A venda comeca quando o menu fecha.
-Ela sempre comeca desligada ao entrar no jogo.
+ATENCAO
+Confira as regras do servidor antes de usar automacoes. O uso pode ser proibido em alguns servidores.

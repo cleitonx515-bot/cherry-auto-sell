@@ -1,10 +1,18 @@
 {
   "schemaVersion": 1,
   "id": "cherryautosell",
-  "version": "1.0.0",
+  "version": "1.1.1",
   "name": "Cherry Auto Sell",
   "description": "Venda automatica de itens",
   "environment": "client",
-  "entrypoints": { "client": ["com.cherry.autosell.CherryClient"] },
-  "depends": { "fabricloader": ">=0.18.0", "minecraft": "1.21.11", "fabric-api": "*" }
+  "entrypoints": {
+    "client": [
+      "com.cherry.autosell.CherryClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.0",
+    "minecraft": "1.21.11",
+    "fabric-api": "*"
+  }
 }

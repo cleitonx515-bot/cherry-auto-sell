@@ -21,6 +21,12 @@ public class Config {
     public int maxStacks = 0; // 0 = todos
     public boolean sellAllBlocks = false;
     public boolean autoStart = false;
+    // Reconnection settings. The login password is stored only in the local config file.
+    public boolean autoReconnect = false;
+    public String serverAddress = "";
+    public String loginPassword = "";
+    public int reconnectDelayMinutes = 4;
+    public boolean resumeSellerAfterReconnect = true;
     public int pauseAfter = 0; // 0 = nunca
     public boolean notifications = true;
     public boolean hud = true;
@@ -54,6 +60,9 @@ public class Config {
                     c.openDelayMs = clamp(c.openDelayMs, 0, 5000);
                     c.confirmDelayMs = clamp(c.confirmDelayMs, 0, 5000);
                     c.maxStacks = clamp(c.maxStacks, 0, 36);
+                    c.reconnectDelayMinutes = clamp(c.reconnectDelayMinutes, 1, 30);
+                    if (c.serverAddress == null) c.serverAddress = "";
+                    if (c.loginPassword == null) c.loginPassword = "";
                     c.menuScalePercent = clamp(c.menuScalePercent, 80, 220);
                     c.hudScalePercent = clamp(c.hudScalePercent, 70, 160);
                     c.hudXPercent = clamp(c.hudXPercent, 0, 100);

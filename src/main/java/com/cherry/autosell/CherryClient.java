@@ -17,6 +17,7 @@ public class CherryClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         config = Config.load();
+        ReconnectManager.register();
         KeyBinding.Category category = KeyBinding.Category.create(Identifier.of("cherryautosell", "main"));
         openKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.cherryautosell.open", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, category));
@@ -34,6 +35,7 @@ public class CherryClient implements ClientModInitializer {
                 client.player.sendMessage(net.minecraft.text.Text.literal(
                         "§d[Cherry] §fAuto sell " + (SELLER.enabled ? "§aLIGADO" : "§cDESLIGADO")), true);
             }
+            ReconnectManager.tick(client);
             SELLER.tick(client);
         });
     }

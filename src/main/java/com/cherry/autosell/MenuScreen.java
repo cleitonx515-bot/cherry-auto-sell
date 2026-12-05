@@ -31,6 +31,9 @@ public class MenuScreen extends Screen {
     private Slider dragging;
     private double scale = 1, offsetX, offsetY;
     private boolean waitingToggleKey;
+    private enum InputField { NONE, SERVER, PASSWORD }
+    private InputField focusedField = InputField.NONE;
+    private boolean showPassword;
 
     public MenuScreen() { super(Text.literal("Cherry Auto Sell")); }
 
@@ -208,49 +211,91 @@ public class MenuScreen extends Screen {
 
     private void drawOtherPage(DrawContext ctx) {
         Config c = CherryClient.config;
+        if (page == Page.CONEXAO) {
+            drawConnectionPage(ctx, c);
+            return;
+        }
+
         round(ctx, 228, 95, 557, 130, PANEL);
-        String title = switch (page) {
-            case CONEXAO -> "Conexão e notificações";
-            case HUD -> "HUD do Cherry";
-            case APARENCIA -> "Personalização";
-            default -> "";
-        };
+        String title = page == Page.HUD ? "HUD do Cherry" : "Personalização";
+        String description = page == Page.HUD
+                ? "Escolha como o indicador aparece durante o jogo."
+                : "Ajuste os detalhes visuais do menu Cherry.";
         text(ctx, title, 250, 119, TEXT, true);
-        String description = switch (page) {
-            case CONEXAO -> "Controle os avisos exibidos durante as vendas.";
-            case HUD -> "Escolha se o indicador do Auto Sell aparece no jogo.";
-            case APARENCIA -> "Ajuste os detalhes visuais do menu Cherry.";
-            default -> "";
-        };
         text(ctx, description, 250, 151, MUTED, false);
 
         if (page == Page.HUD) {
             text(ctx, "Exibir HUD", 250, 190, TEXT, true);
             drawSwitch(ctx, 708, 183, c.hud, () -> { c.hud = !c.hud; c.save(); });
-        } else if (page == Page.APARENCIA) {
+            round(ctx, 228, 239, 557, 100, PANEL);
+            text(ctx, "Tamanho do HUD", 250, 261, TEXT, true);
+            text(ctx, "Arraste para aumentar ou diminuir", 250, 285, MUTED, false);
+            textRight(ctx, c.hudScalePercent + "%", 762, 261, PURPLE, true);
+            drawSlider(ctx, 250, 312, 512, c.hudScalePercent, 70, 160, 5, v -> { c.hudScalePercent = v; c.save(); });
+            round(ctx, 228, 353, 557, 80, PANEL);
+            text(ctx, "Tamanho do menu", 250, 375, TEXT, true);
+            text(ctx, c.menuScalePercent + "%", 250, 403, PURPLE, true);
+            sizeButton(ctx, 618, "-", -20);
+            sizeButton(ctx, 698, "+", 20);
+        } else {
             text(ctx, "Decoração Cherry", 250, 190, TEXT, true);
             drawSwitch(ctx, 708, 183, c.flowers, () -> {
                 c.flowers = !c.flowers;
                 c.petals = c.flowers;
                 c.save();
             });
-        } else if (page == Page.CONEXAO) {
-            text(ctx, "Notificações de venda", 250, 190, TEXT, true);
-            drawSwitch(ctx, 708, 183, c.notifications, () -> { c.notifications = !c.notifications; c.save(); });
-        }
-
-        if (page == Page.HUD) {
             round(ctx, 228, 239, 557, 100, PANEL);
-            text(ctx, "Tamanho do HUD", 250, 261, TEXT, true);
-            text(ctx, "Arraste para aumentar ou diminuir", 250, 285, MUTED, false);
-            textRight(ctx, c.hudScalePercent + "%", 762, 261, PURPLE, true);
-            drawSlider(ctx, 250, 312, 512, c.hudScalePercent, 70, 160, 5, v -> { c.hudScalePercent = v; c.save(); });
+            text(ctx, "Efeito visual", 250, 261, TEXT, true);
+            text(ctx, "Ative ou desative os detalhes decorativos.", 250, 285, MUTED, false);
+        }
+    }
 
-            round(ctx, 228, 353, 557, 80, PANEL);
-            text(ctx, "Tamanho do menu", 250, 375, TEXT, true);
-            text(ctx, c.menuScalePercent + "%", 250, 403, PURPLE, true);
-            sizeButton(ctx, 618, "-", -20);
-            sizeButton(ctx, 698, "+", 20);
+    private void drawConnectionPage(DrawContext ctx, Config c) {
+        round(ctx, 228, 95, 557, 112, PANEL);
+        text(ctx, "Reconexão automática", 250, 117, TEXT, true);
+        text(ctx, "Tenta entrar novamente quando você cair do servidor.", 250, 143, MUTED, false);
+        text(ctx, c.autoReconnect ? "ATIVADA" : "DESATIVADA", 250, 178,
+                c.autoReconnect ? 0xFF6DD69A : MUTED, true);
+        drawSwitch(ctx, 708, 126, c.autoReconnect, () -> {
+            c.autoReconnect = !c.autoReconnect;
+            c.save();
+        });
+
+        round(ctx, 228, 219, 557, 104, PANEL);
+        text(ctx, "IP do servidor", 250, 239, TEXT, true);
+        text(ctx, "Endereço usado para reconectar", 250, 260, MUTED, false);
+        drawInput(ctx, 250, 278, 512, c.serverAddress, InputField.SERVER, false);
+
+        round(ctx, 228, 335, 557, 104, PANEL);
+        text(ctx, "Senha do /login", 250, 355, TEXT, true);
+        text(ctx, "Enviada após entrar novamente no servidor", 250, 376, MUTED, false);
+        drawInput(ctx, 250, 394, 512, c.loginPassword, InputField.PASSWORD, true);
+
+        round(ctx, 228, 451, 557, 96, PANEL);
+        text(ctx, "Tempo para reconectar", 250, 469, TEXT, true);
+        text(ctx, "Aguarda antes de tentar entrar novamente", 250, 491, MUTED, false);
+        textRight(ctx, c.reconnectDelayMinutes + " min", 762, 469, PURPLE, true);
+        drawSlider(ctx, 250, 526, 512, c.reconnectDelayMinutes, 1, 30, 1, v -> {
+            c.reconnectDelayMinutes = v;
+            c.save();
+        });
+        text(ctx, "Após o login, retoma a venda se ela estava ligada", 250, 510, MUTED, false);
+    }
+
+    private void drawInput(DrawContext ctx, int x, int y, int w, String value, InputField field, boolean secret) {
+        boolean focused = focusedField == field;
+        round(ctx, x, y, w, 27, focused ? 0xFF292433 : 0xFF252831);
+        String shown = value == null ? "" : value;
+        if (secret && !showPassword) shown = "•".repeat(Math.min(32, shown.length()));
+        if (shown.isEmpty()) shown = field == InputField.SERVER ? "exemplo: jogar.servidor.com" : "senha do /login";
+        if (!secret && shown.length() > 72) shown = "…" + shown.substring(shown.length() - 71);
+        text(ctx, shown, x + 12, y + 8, value == null || value.isEmpty() ? MUTED : TEXT, false);
+        if (focused) fill(ctx, x + 10, y + 25, x + w - 10, y + 26, PURPLE);
+        hits.add(new Hit(x, y, w, 27, () -> focusedField = field));
+        if (secret) {
+            round(ctx, x + w - 34, y + 2, 30, 23, 0xFF343844);
+            centered(ctx, showPassword ? "◉" : "◎", x + w - 19, y + 8, MUTED, false);
+            hits.add(new Hit(x + w - 36, y, 36, 27, () -> showPassword = !showPassword));
         }
     }
 
@@ -380,6 +425,33 @@ public class MenuScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyInput input) {
+        if (focusedField != InputField.NONE) {
+            Config c = CherryClient.config;
+            String current = focusedField == InputField.SERVER ? c.serverAddress : c.loginPassword;
+            if (input.key() == GLFW.GLFW_KEY_ESCAPE) {
+                focusedField = InputField.NONE;
+                return true;
+            }
+            if (input.key() == GLFW.GLFW_KEY_ENTER || input.key() == GLFW.GLFW_KEY_KP_ENTER) {
+                focusedField = InputField.NONE;
+                return true;
+            }
+            if ((input.modifiers() & GLFW.GLFW_MOD_CONTROL) != 0 && input.key() == GLFW.GLFW_KEY_A) {
+                current = "";
+                if (focusedField == InputField.SERVER) c.serverAddress = current;
+                else c.loginPassword = current;
+                c.save();
+                return true;
+            }
+            if (input.key() == GLFW.GLFW_KEY_BACKSPACE && !current.isEmpty()) {
+                current = current.substring(0, current.length() - 1);
+                if (focusedField == InputField.SERVER) c.serverAddress = current;
+                else c.loginPassword = current;
+                c.save();
+                return true;
+            }
+            return true;
+        }
         if (waitingToggleKey) {
             if (input.key() != GLFW.GLFW_KEY_ESCAPE) {
                 CherryClient.toggleKey.setBoundKey(InputUtil.fromKeyCode(input));
@@ -394,6 +466,21 @@ public class MenuScreen extends Screen {
             return true;
         }
         return super.keyPressed(input);
+    }
+
+    @Override
+    public boolean charTyped(char chr, int modifiers) {
+        if (focusedField != InputField.NONE && !Character.isISOControl(chr)) {
+            Config c = CherryClient.config;
+            if (focusedField == InputField.SERVER && c.serverAddress.length() < 128) {
+                c.serverAddress += chr;
+            } else if (focusedField == InputField.PASSWORD && c.loginPassword.length() < 128) {
+                c.loginPassword += chr;
+            }
+            c.save();
+            return true;
+        }
+        return super.charTyped(chr, modifiers);
     }
 
     @Override

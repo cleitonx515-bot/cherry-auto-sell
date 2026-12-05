@@ -1,4 +1,4 @@
-CHERRY AUTO SELL 1.1.1 - Fabric 1.21.11
+CHERRY AUTO SELL 1.2.0 - Fabric 1.21.11
 
 REQUISITOS
 - Minecraft 1.21.11
@@ -8,7 +8,7 @@ REQUISITOS
 
 COMPILAR
 - Execute: gradle build
-- O arquivo sera gerado em build/libs/cherry-auto-sell-1.1.1.jar
+- O arquivo sera gerado em build/libs/cherry-auto-sell-1.2.0.jar
 - Tambem e possivel baixar o artefato "mod" pela aba Actions do GitHub.
 
 ATALHOS
@@ -17,12 +17,15 @@ ATALHOS
 - Insert: ligar/desligar o Auto Sell
 - A tecla de ligar/desligar pode ser alterada dentro do menu.
 
-INTERFACE
-- Menu redesenhado com as abas Vendas, Radar, Conexao, HUD e Aparencia.
+INTERFACE E RECURSOS
+- Mantem as abas Vendas, Radar, Conexao, HUD e Aparencia.
+- Aba Conexao com IP do servidor, senha do /login, liga/desliga reconexao e tempo de espera (1 a 30 minutos).
+- Ao reconectar, aguarda o servidor carregar e envia /login automaticamente quando uma senha foi configurada.
+- Se o Auto Sell estava ligado antes da queda, pode reativa-lo apos o login.
+- O IP pode ficar vazio para usar o ultimo servidor conectado.
+- A senha e salva localmente em config/cherryautosell.json em texto simples. Nao compartilhe esse arquivo.
 - Radar mostra contagem de itens vendaveis, protegidos e selecionados no inventario.
-- Configuracoes antigas incompletas sao normalizadas ao carregar para evitar erros.
-- Os tres delays variam de 0 a 5000 ms, em incrementos de 10 ms.
 - As configuracoes sao salvas em config/cherryautosell.json.
 
 ATENCAO
-Confira as regras do servidor antes de usar automacoes. O uso pode ser proibido em alguns servidores.
+A reconexao automatica pode tambem tentar voltar apos uma desconexao manual enquanto estiver ativada. Confira as regras do servidor antes de usar automacoes. O uso pode ser proibido em alguns servidores.

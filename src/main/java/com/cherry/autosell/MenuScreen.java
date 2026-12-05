@@ -25,7 +25,7 @@ public class MenuScreen extends Screen {
     private record Hit(int x, int y, int w, int h, Runnable action) {}
 
     private static final int W = 380, H = 230, CELL = 20, COLS = 13, ROWS = 7;
-    private static final int PINK = 0xFFE612B4, DARK = 0xF0140812, ROW = 0xFF22101F,
+    private static final int PINK = 0xFFE612B4, DARK = 0xF00E0C11, ROW = 0xFF1C1820,
             BORDER = 0xFF5C2452, WHITE = 0xFFFFFFFF, GRAY = 0xFFAA8CA4;
 
     private Page page = Page.INICIO;
@@ -34,6 +34,9 @@ public class MenuScreen extends Screen {
     private String query = "";
     private int scroll = 0, left, top;
     private boolean waitingKey = false;
+    private record Slider(int x, int y, int min, int max, int step, java.util.function.IntConsumer set) {}
+    private final List<Slider> sliders = new ArrayList<>();
+    private Slider dragging;
 
     public MenuScreen() { super(Text.literal("Cherry Auto Sell")); }
 
@@ -78,7 +81,7 @@ public class MenuScreen extends Screen {
             ctx.fill(left - i, top - i + 1, left + W + i, top + H + i - 1, glow);
         }
         box(ctx, left, top, W, H, DARK, PINK);
-        ctx.fillGradient(left + 2, top + 2, left + W - 2, top + H - 2, 0xFF2A0A24, 0xFF0E040C);
+        ctx.fillGradient(left + 2, top + 2, left + W - 2, top + H - 2, 0xFF17131A, 0xFF0A090D);
         ctx.fillGradient(left + 98, top + 8, left + 99, top + H / 2, 0x00E612B4, PINK);
         ctx.fillGradient(left + 98, top + H / 2, left + 99, top + H - 8, PINK, 0x00E612B4);
     }
@@ -86,6 +89,7 @@ public class MenuScreen extends Screen {
     @Override
     public void render(DrawContext ctx, int mx, int my, float delta) {
         hits.clear();
+        sliders.clear();
         cherry(ctx, left + 27, top + 5);
         bigText(ctx, "§lCherry", left + 49, top + 35, 1.4f, 0xFFFF2FC8);
         bigText(ctx, "§lAuto Sell", left + 49, top + 49, 1.2f, WHITE);
@@ -202,21 +206,21 @@ public class MenuScreen extends Screen {
 
     private void sales(DrawContext ctx, int mx, int my) {
         Config c = CherryClient.config;
-        number(ctx, mx, my, 28, "Delay entre itens", c.itemDelayMs == 0 ? "Instant" : c.itemDelayMs + " ms",
-                () -> c.itemDelayMs = Math.max(0, c.itemDelayMs - 50), () -> c.itemDelayMs = Math.min(2000, c.itemDelayMs + 50));
-        number(ctx, mx, my, 52, "Delay do comando", c.openDelayMs + " ms",
-                () -> c.openDelayMs = Math.max(0, c.openDelayMs - 250), () -> c.openDelayMs = Math.min(10000, c.openDelayMs + 250));
+        slider(ctx, 28, "Delay entre itens", c.itemDelayMs == 0 ? "Instant" : c.itemDelayMs + " ms",
+                c.itemDelayMs, 0, 2000, 50, v -> c.itemDelayMs = v);
+        slider(ctx, 52, "Delay do comando", c.openDelayMs + " ms",
+                c.openDelayMs, 0, 10000, 250, v -> c.openDelayMs = v);
         number(ctx, mx, my, 76, "Pilhas por venda", c.maxStacks == 0 ? "Todas" : String.valueOf(c.maxStacks),
                 () -> c.maxStacks = Math.max(0, c.maxStacks - 1), () -> c.maxStacks = Math.min(36, c.maxStacks + 1));
-        number(ctx, mx, my, 100, "Delay próximo comando", c.delayMs + " ms",
-                () -> c.delayMs = Math.max(500, c.delayMs - 500), () -> c.delayMs = Math.min(600000, c.delayMs + 500));
+        slider(ctx, 100, "Delay pós-venda", c.delayMs + " ms",
+                c.delayMs, 500, 60000, 500, v -> c.delayMs = v);
         line(ctx, 124, "Quando vender", null);
         button(ctx, left + 306, top + 125, 64, 20, c.mode.name(), mx, my,
                 () -> c.mode = Config.Mode.values()[(c.mode.ordinal() + 1) % 3]);
         line(ctx, 148, "Vender todos os blocos", null);
         toggle(ctx, left + 320, top + 149, c.sellAllBlocks, () -> c.sellAllBlocks = !c.sellAllBlocks);
-        number(ctx, mx, my, 172, "Delay da venda", c.confirmDelayMs + " ms",
-                () -> c.confirmDelayMs = Math.max(0, c.confirmDelayMs - 100), () -> c.confirmDelayMs = Math.min(10000, c.confirmDelayMs + 100));
+        slider(ctx, 172, "Delay da venda", c.confirmDelayMs + " ms",
+                c.confirmDelayMs, 0, 5000, 100, v -> c.confirmDelayMs = v);
         number(ctx, mx, my, 196, "Pausar após vendas", c.pauseAfter == 0 ? "Nunca" : String.valueOf(c.pauseAfter),
                 () -> c.pauseAfter = Math.max(0, c.pauseAfter - 5), () -> c.pauseAfter = Math.min(1000, c.pauseAfter + 5));
     }
@@ -232,6 +236,36 @@ public class MenuScreen extends Screen {
         button(ctx, left + 244, top + y + 1, 20, 20, "-", mx, my, less);
         center(ctx, value, left + 307, top + y + 7, WHITE);
         button(ctx, left + 350, top + y + 1, 20, 20, "+", mx, my, more);
+    }
+
+    private void slider(DrawContext ctx, int y, String title, String value, int current, int min, int max, int step,
+                        java.util.function.IntConsumer set) {
+        line(ctx, y, title, null);
+        int x = left + 234, sy = top + y;
+        int knob = x + Math.max(0, Math.min(80, (current - min) * 80 / (max - min)));
+        ctx.fill(x, sy + 10, x + 80, sy + 12, 0xFF3A3A44);
+        ctx.fill(x, sy + 10, knob, sy + 12, PINK);
+        pill(ctx, knob - 4, sy + 7, 9, 9, 0xFFFF9AE4);
+        center(ctx, value, left + 345, sy + 7, 0xFFFF8AD8);
+        sliders.add(new Slider(x, sy, min, max, step, set));
+    }
+
+    private void drag(Slider s, double mx) {
+        double part = Math.max(0, Math.min(1, (mx - s.x) / 80.0));
+        int value = s.min + (int) Math.round(part * (s.max - s.min) / s.step) * s.step;
+        s.set.accept(value);
+    }
+
+    @Override
+    public boolean mouseDragged(Click click, double dx, double dy) {
+        if (dragging != null) { drag(dragging, click.x()); return true; }
+        return super.mouseDragged(click, dx, dy);
+    }
+
+    @Override
+    public boolean mouseReleased(Click click) {
+        dragging = null;
+        return super.mouseReleased(click);
     }
 
     private void open(Page p) {
@@ -278,7 +312,8 @@ public class MenuScreen extends Screen {
         toggle(ctx, left + 320, top + 125, c.keepSpecial, () -> c.keepSpecial = !c.keepSpecial);
         line(ctx, 148, "Comando (sem /)", null);
         line(ctx, 172, "Título do Sell GUI", null);
-        button(ctx, left + 108, top + 200, 262, 22, "Salvar configurações", mx, my, c::save);
+        line(ctx, 196, "HUD na tela", null);
+        toggle(ctx, left + 320, top + 197, c.hud, () -> c.hud = !c.hud);
     }
 
     private void toggle(DrawContext ctx, int x, int y, boolean on, Runnable action) {
@@ -335,6 +370,9 @@ public class MenuScreen extends Screen {
     @Override
     public boolean mouseClicked(Click click, boolean doubled) {
         if (click.button() == 0) {
+            for (Slider s : sliders) {
+                if (in(click.x(), click.y(), s.x - 5, s.y, 90, 22)) { dragging = s; drag(s, click.x()); return true; }
+            }
             for (Hit h : List.copyOf(hits)) {
                 if (in(click.x(), click.y(), h.x, h.y, h.w, h.h)) { h.action.run(); return true; }
             }

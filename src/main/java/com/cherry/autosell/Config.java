@@ -23,6 +23,7 @@ public class Config {
     public boolean autoStart = false;
     public int pauseAfter = 0; // 0 = nunca
     public boolean notifications = true;
+    public boolean hud = true;
     public boolean flowers = true;
     public boolean petals = true;
     public long totalItems = 0;

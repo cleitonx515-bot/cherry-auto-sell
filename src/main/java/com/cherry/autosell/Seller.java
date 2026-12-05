@@ -78,6 +78,13 @@ public class Seller {
                 if (triggeredAt == 0) triggeredAt = now;
                 if (now - triggeredAt < c.openDelayMs) return;
                 triggeredAt = 0;
+                // "sell tudo": o servidor coloca tudo sozinho, entao nao pode haver item protegido junto
+                if (serverFills(c) && client.player.getInventory().getMainStacks().stream().anyMatch(
+                        st -> !st.isEmpty() && c.protect.contains(Registries.ITEM.getId(st.getItem()).toString()))) {
+                    enabled = false;
+                    client.player.sendMessage(Text.literal("§d[Cherry] §fHá item protegido no inventário. Guarde-o antes de usar sell tudo."), false);
+                    return;
+                }
                 client.player.networkHandler.sendChatCommand(c.command);
                 state = State.ESPERANDO;
                 ticks = 0;
@@ -105,8 +112,27 @@ public class Seller {
                     finish(client, false);
                     return;
                 }
-                if (ticks < 5 || ticks % Math.max(1, c.itemDelayMs / 50) != 0) return;
                 int size = handler.getInventory().size();
+                if (serverFills(c)) {
+                    if (ticks < 5) return;
+                    if (readyAt == 0) readyAt = System.currentTimeMillis();
+                    if (System.currentTimeMillis() - readyAt < c.confirmDelayMs) return;
+                    int button = findConfirm(handler);
+                    moved = 0;
+                    for (int i = 0; i < size; i++) if (i != button) moved += handler.getSlot(i).getStack().getCount();
+                    if (button < 0 || moved == 0) {
+                        moved = 0;
+                        enabled = false;
+                        finish(client, true);
+                        client.player.sendMessage(Text.literal("§d[Cherry] §fNada para confirmar no menu. Venda desligada."), false);
+                        return;
+                    }
+                    client.interactionManager.clickSlot(syncId, button, 0, SlotActionType.PICKUP, client.player);
+                    state = State.CONFIRMANDO;
+                    ticks = 0;
+                    return;
+                }
+                if (ticks < 5 || ticks % Math.max(1, c.itemDelayMs / 50) != 0) return;
                 boolean space = false;
                 for (int i = 0; i < size; i++) if (!handler.getSlot(i).hasStack()) space = true;
                 if (!instantDone && space && stacks < (c.maxStacks == 0 ? 36 : c.maxStacks)) {
@@ -150,6 +176,10 @@ public class Seller {
                 else if (ticks >= 20) finish(client, true);
             }
         }
+    }
+
+    private static boolean serverFills(Config c) {
+        return c.command.toLowerCase(Locale.ROOT).endsWith("tudo");
     }
 
     // procura o botao "Confirmar venda" dentro do menu do servidor

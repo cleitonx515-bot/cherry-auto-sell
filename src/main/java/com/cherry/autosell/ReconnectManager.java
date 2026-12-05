@@ -22,7 +22,7 @@ public final class ReconnectManager {
     public static void register() {
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             Config config = CherryClient.config;
-            if (!config.autoReconnect) return;
+            if (!config.autoReconnect && !config.radarEnabled && !CherryClient.SELLER.enabled) return;
 
             // Prefer the configured address, falling back to the server used in this session.
             if (config.serverAddress != null && !config.serverAddress.isBlank()) {
@@ -82,7 +82,7 @@ public final class ReconnectManager {
         }
 
         if (!reconnectPending || client.player != null || client.world != null) return;
-        if (!config.autoReconnect) {
+        if (!config.autoReconnect && !config.radarEnabled && !restoreSeller) {
             reconnectPending = false;
             return;
         }

@@ -27,6 +27,9 @@ public class Config {
     public String loginPassword = "";
     public int reconnectDelayMinutes = 4;
     public boolean resumeSellerAfterReconnect = true;
+    // Player names that trigger a safe disconnect before the farm is interrupted.
+    public boolean radarEnabled = false;
+    public List<String> monitoredPlayers = new ArrayList<>();
     public int pauseAfter = 0; // 0 = nunca
     public boolean notifications = true;
     public boolean hud = true;
@@ -73,6 +76,9 @@ public class Config {
                     if (c.sell == null) c.sell = new HashSet<>();
                     if (c.protect == null) c.protect = new HashSet<>();
                     if (c.history == null) c.history = new ArrayList<>();
+                    if (c.monitoredPlayers == null) c.monitoredPlayers = new ArrayList<>();
+                    c.monitoredPlayers.removeIf(name -> name == null || name.isBlank());
+                    if (c.monitoredPlayers.size() > 10) c.monitoredPlayers = new ArrayList<>(c.monitoredPlayers.subList(0, 10));
                     if (c.mode == null) c.mode = Mode.CHEIO;
                     if (c.command == null || c.command.isBlank()) c.command = "sell";
                     if (c.guiTitle == null || c.guiTitle.isBlank()) c.guiTitle = "sell";

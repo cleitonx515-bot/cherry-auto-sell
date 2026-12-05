@@ -35,6 +35,7 @@ public class CherryClient implements ClientModInitializer {
                 client.player.sendMessage(net.minecraft.text.Text.literal(
                         "§d[Cherry] §fAuto sell " + (SELLER.enabled ? "§aLIGADO" : "§cDESLIGADO")), true);
             }
+            RadarManager.tick(client);
             ReconnectManager.tick(client);
             SELLER.tick(client);
         });

@@ -32,7 +32,7 @@ public class MenuScreen extends Screen {
     private Slider dragging;
     private double scale = 1, offsetX, offsetY;
     private boolean waitingToggleKey;
-    private enum InputField { NONE, SERVER, PASSWORD }
+    private enum InputField { NONE, SERVER, PASSWORD, PLAYER }
     private InputField focusedField = InputField.NONE;
     private boolean showPassword;
 
@@ -117,7 +117,14 @@ public class MenuScreen extends Screen {
             case APARENCIA -> "Aparência";
         };
         text(ctx, title, 228, 27, TEXT, true);
-        text(ctx, page == Page.VENDAS ? "Controle da venda automática" : "Configurações " + page.label.toLowerCase(), 228, 64, MUTED, false);
+        String subtitle = switch (page) {
+            case VENDAS -> "Controle da venda automática";
+            case RADAR -> "Desconecta se alguém da lista estiver online";
+            case CONEXAO -> "Servidor e login para reconectar sozinho";
+            case HUD -> "Configurações do HUD";
+            case APARENCIA -> "Configurações de aparência";
+        };
+        text(ctx, subtitle, 228, 64, MUTED, false);
     }
 
     private void drawAutoSell(DrawContext ctx) {
@@ -176,38 +183,65 @@ public class MenuScreen extends Screen {
 
     private void drawRadar(DrawContext ctx) {
         Config c = CherryClient.config;
-        int sellable = 0;
-        int protectedItems = 0;
-        int selected = c.sell.size();
-        if (client != null && client.player != null) {
-            for (net.minecraft.item.ItemStack stack : client.player.getInventory().getMainStacks()) {
-                if (stack.isEmpty()) continue;
-                String id = net.minecraft.registry.Registries.ITEM.getId(stack.getItem()).toString();
-                if (c.protect.contains(id)) protectedItems += stack.getCount();
-                else if (Seller.canSell(stack)) sellable += stack.getCount();
+        boolean enabled = c.radarEnabled;
+
+        // Status card, matching the supplied Radar reference.
+        round(ctx, 228, 95, 557, 90, PANEL);
+        text(ctx, enabled ? "Radar ligado" : "Radar desligado", 250, 116, TEXT, true);
+        String status = enabled
+                ? (c.monitoredPlayers.isEmpty() ? "Ligado: adicione jogadores para monitorar" : "Monitorando " + c.monitoredPlayers.size() + " jogador(es)")
+                : "Desligado: ninguém é monitorado";
+        text(ctx, status, 250, 145, MUTED, false);
+        round(ctx, 635, 116, 127, 46, PURPLE);
+        centered(ctx, enabled ? "Desligar" : "Ligar", 698, 131, 0xFF17131F, true);
+        hits.add(new Hit(635, 116, 127, 46, () -> {
+            c.radarEnabled = !c.radarEnabled;
+            c.save();
+        }));
+
+        // Player nickname entry.
+        round(ctx, 228, 199, 557, 65, PANEL);
+        drawInput(ctx, 250, 213, 365, radarNickDraft, InputField.PLAYER, false);
+        round(ctx, 625, 213, 137, 38, PURPLE);
+        centered(ctx, "Adicionar", 693, 225, 0xFF17131F, true);
+        hits.add(new Hit(625, 213, 137, 38, this::addRadarPlayer));
+
+        // Monitored players list.
+        round(ctx, 228, 276, 557, 271, PANEL);
+        text(ctx, "Jogadores monitorados", 250, 294, TEXT, true);
+        textRight(ctx, c.monitoredPlayers.size() + "/10", 762, 294, MUTED, false);
+        if (c.monitoredPlayers.isEmpty()) {
+            centered(ctx, "Digite um nick acima e clique em Adicionar", 506, 407, MUTED, false);
+        } else {
+            int y = 323;
+            for (String playerName : List.copyOf(c.monitoredPlayers)) {
+                round(ctx, 250, y, 512, 29, 0xFF22252D);
+                text(ctx, playerName, 264, y + 8, TEXT, false);
+                text(ctx, "×", 738, y + 5, MUTED, false);
+                hits.add(new Hit(720, y, 42, 29, () -> {
+                    c.monitoredPlayers.removeIf(n -> n.equalsIgnoreCase(playerName));
+                    c.save();
+                }));
+                y += 34;
+                if (y > 525) break;
             }
         }
-        round(ctx, 228, 95, 557, 130, PANEL);
-        text(ctx, "Radar do inventário", 250, 119, TEXT, true);
-        text(ctx, "Resumo dos itens encontrados na sua mochila", 250, 145, MUTED, false);
-        separator(ctx, 166);
-        text(ctx, "Itens para vender", 250, 184, MUTED, false);
-        textRight(ctx, String.valueOf(sellable), 762, 181, PURPLE, true);
+    }
 
-        round(ctx, 228, 239, 270, 105, PANEL);
-        text(ctx, "Itens protegidos", 250, 261, TEXT, true);
-        text(ctx, "Quantidade no inventário", 250, 286, MUTED, false);
-        text(ctx, String.valueOf(protectedItems), 250, 315, PURPLE, true);
+    private String radarNickDraft = "";
 
-        round(ctx, 515, 239, 270, 105, PANEL);
-        text(ctx, "Itens selecionados", 537, 261, TEXT, true);
-        text(ctx, "Na lista de venda", 537, 286, MUTED, false);
-        text(ctx, String.valueOf(selected), 537, 315, PURPLE, true);
-
-        round(ctx, 228, 358, 557, 82, PANEL);
-        dot(ctx, 250, 382, CherryClient.SELLER.enabled ? 0xFF6DD69A : 0xFF9297A4);
-        text(ctx, CherryClient.SELLER.enabled ? "Monitoramento ativo" : "Monitoramento em espera", 270, 376, TEXT, true);
-        text(ctx, "O radar atualiza automaticamente enquanto o menu estiver aberto.", 250, 407, MUTED, false);
+    private void addRadarPlayer() {
+        Config c = CherryClient.config;
+        String name = radarNickDraft == null ? "" : radarNickDraft.trim();
+        if (name.isEmpty() || c.monitoredPlayers.size() >= 10) return;
+        if (name.length() > 16) name = name.substring(0, 16);
+        final String candidate = name;
+        if (c.monitoredPlayers.stream().noneMatch(n -> n.equalsIgnoreCase(candidate))) {
+            c.monitoredPlayers.add(candidate);
+            c.save();
+        }
+        radarNickDraft = "";
+        focusedField = InputField.NONE;
     }
 
     private void drawOtherPage(DrawContext ctx) {
@@ -252,51 +286,56 @@ public class MenuScreen extends Screen {
     }
 
     private void drawConnectionPage(DrawContext ctx, Config c) {
-        round(ctx, 228, 95, 557, 112, PANEL);
-        text(ctx, "Reconexão automática", 250, 117, TEXT, true);
-        text(ctx, "Tenta entrar novamente quando você cair do servidor.", 250, 143, MUTED, false);
-        text(ctx, c.autoReconnect ? "ATIVADA" : "DESATIVADA", 250, 178,
-                c.autoReconnect ? 0xFF6DD69A : MUTED, true);
-        drawSwitch(ctx, 708, 126, c.autoReconnect, () -> {
-            c.autoReconnect = !c.autoReconnect;
-            c.save();
-        });
+        // IP card.
+        round(ctx, 228, 95, 557, 126, PANEL);
+        text(ctx, "IP do servidor", 250, 114, TEXT, true);
+        text(ctx, "Reconecta sozinho se cair com a venda ligada", 250, 137, MUTED, false);
+        drawInput(ctx, 250, 158, 512, c.serverAddress, InputField.SERVER, false);
 
-        round(ctx, 228, 219, 557, 104, PANEL);
-        text(ctx, "IP do servidor", 250, 239, TEXT, true);
-        text(ctx, "Endereço usado para reconectar", 250, 260, MUTED, false);
-        drawInput(ctx, 250, 278, 512, c.serverAddress, InputField.SERVER, false);
+        // Login password card.
+        round(ctx, 228, 231, 557, 126, PANEL);
+        text(ctx, "Senha do /login", 250, 250, TEXT, true);
+        text(ctx, "Enviada ao entrar no servidor", 250, 273, MUTED, false);
+        drawInput(ctx, 250, 294, 466, c.loginPassword, InputField.PASSWORD, true);
 
-        round(ctx, 228, 335, 557, 104, PANEL);
-        text(ctx, "Senha do /login", 250, 355, TEXT, true);
-        text(ctx, "Enviada após entrar novamente no servidor", 250, 376, MUTED, false);
-        drawInput(ctx, 250, 394, 512, c.loginPassword, InputField.PASSWORD, true);
-
-        round(ctx, 228, 451, 557, 96, PANEL);
-        text(ctx, "Tempo para reconectar", 250, 469, TEXT, true);
-        text(ctx, "Aguarda antes de tentar entrar novamente", 250, 491, MUTED, false);
-        textRight(ctx, c.reconnectDelayMinutes + " min", 762, 469, PURPLE, true);
-        drawSlider(ctx, 250, 526, 512, c.reconnectDelayMinutes, 1, 30, 1, v -> {
+        // Reconnect delay card.
+        round(ctx, 228, 367, 557, 96, PANEL);
+        text(ctx, "Tempo para reconectar", 250, 385, TEXT, true);
+        text(ctx, "Quanto tempo fica fora quando o radar acha alguém", 250, 408, MUTED, false);
+        textRight(ctx, c.reconnectDelayMinutes + " min", 762, 385, PURPLE, true);
+        drawSlider(ctx, 250, 431, 512, c.reconnectDelayMinutes, 1, 30, 1, v -> {
             c.reconnectDelayMinutes = v;
             c.save();
         });
-        text(ctx, "Após o login, retoma a venda se ela estava ligada", 250, 510, MUTED, false);
+
+        // Post-reconnect actions card.
+        round(ctx, 228, 475, 557, 72, PANEL);
+        text(ctx, "Ao reconectar", 250, 493, TEXT, true);
+        text(ctx, "/login, bússola e lava, radar e volta a vender", 250, 518, MUTED, false);
     }
 
     private void drawInput(DrawContext ctx, int x, int y, int w, String value, InputField field, boolean secret) {
         boolean focused = focusedField == field;
-        round(ctx, x, y, w, 27, focused ? 0xFF292433 : 0xFF252831);
+        int h = 38;
+        round(ctx, x, y, w, h, focused ? 0xFF292D37 : 0xFF252831);
         String shown = value == null ? "" : value;
         if (secret && !showPassword) shown = "•".repeat(Math.min(32, shown.length()));
-        if (shown.isEmpty()) shown = field == InputField.SERVER ? "exemplo: jogar.servidor.com" : "senha do /login";
-        if (!secret && shown.length() > 72) shown = "…" + shown.substring(shown.length() - 71);
-        text(ctx, shown, x + 12, y + 8, value == null || value.isEmpty() ? MUTED : TEXT, false);
-        if (focused) fill(ctx, x + 10, y + 25, x + w - 10, y + 26, PURPLE);
-        hits.add(new Hit(x, y, w, 27, () -> focusedField = field));
+        if (shown.isEmpty()) {
+            shown = switch (field) {
+                case SERVER -> "vazio = último servidor";
+                case PASSWORD -> "senha do /login";
+                case PLAYER -> "nick do jogador";
+                default -> "";
+            };
+        }
+        if (field == InputField.SERVER && shown.length() > 72) shown = "…" + shown.substring(shown.length() - 71);
+        text(ctx, shown, x + 14, y + 12, value == null || value.isEmpty() ? MUTED : TEXT, false);
+        if (focused) fill(ctx, x + 10, y + h - 2, x + w - (secret ? 48 : 10), y + h - 1, PURPLE);
+        hits.add(new Hit(x, y, w, h, () -> focusedField = field));
         if (secret) {
-            round(ctx, x + w - 34, y + 2, 30, 23, 0xFF343844);
-            centered(ctx, showPassword ? "◉" : "◎", x + w - 19, y + 8, MUTED, false);
-            hits.add(new Hit(x + w - 36, y, 36, 27, () -> showPassword = !showPassword));
+            round(ctx, x + w - 44, y + 3, 40, 32, 0xFF252831);
+            centered(ctx, showPassword ? "◉" : "◎", x + w - 24, y + 12, MUTED, false);
+            hits.add(new Hit(x + w - 46, y, 46, h, () -> showPassword = !showPassword));
         }
     }
 
@@ -428,27 +467,30 @@ public class MenuScreen extends Screen {
     public boolean keyPressed(KeyInput input) {
         if (focusedField != InputField.NONE) {
             Config c = CherryClient.config;
-            String current = focusedField == InputField.SERVER ? c.serverAddress : c.loginPassword;
+            String current = switch (focusedField) { case SERVER -> c.serverAddress; case PASSWORD -> c.loginPassword; case PLAYER -> radarNickDraft; default -> ""; };
             if (input.key() == GLFW.GLFW_KEY_ESCAPE) {
                 focusedField = InputField.NONE;
                 return true;
             }
             if (input.key() == GLFW.GLFW_KEY_ENTER || input.key() == GLFW.GLFW_KEY_KP_ENTER) {
-                focusedField = InputField.NONE;
+                if (focusedField == InputField.PLAYER) addRadarPlayer();
+                else focusedField = InputField.NONE;
                 return true;
             }
             if ((input.modifiers() & GLFW.GLFW_MOD_CONTROL) != 0 && input.key() == GLFW.GLFW_KEY_A) {
                 current = "";
                 if (focusedField == InputField.SERVER) c.serverAddress = current;
-                else c.loginPassword = current;
-                c.save();
+                else if (focusedField == InputField.PASSWORD) c.loginPassword = current;
+                else radarNickDraft = current;
+                if (focusedField != InputField.PLAYER) c.save();
                 return true;
             }
             if (input.key() == GLFW.GLFW_KEY_BACKSPACE && !current.isEmpty()) {
                 current = current.substring(0, current.length() - 1);
                 if (focusedField == InputField.SERVER) c.serverAddress = current;
-                else c.loginPassword = current;
-                c.save();
+                else if (focusedField == InputField.PASSWORD) c.loginPassword = current;
+                else radarNickDraft = current;
+                if (focusedField != InputField.PLAYER) c.save();
                 return true;
             }
             return true;
@@ -478,8 +520,10 @@ public class MenuScreen extends Screen {
                 c.serverAddress += typed;
             } else if (focusedField == InputField.PASSWORD && c.loginPassword.length() + typed.length() <= 128) {
                 c.loginPassword += typed;
+            } else if (focusedField == InputField.PLAYER && radarNickDraft.length() + typed.length() <= 16) {
+                radarNickDraft += typed;
             }
-            c.save();
+            if (focusedField != InputField.PLAYER) c.save();
             return true;
         }
         return super.charTyped(input);

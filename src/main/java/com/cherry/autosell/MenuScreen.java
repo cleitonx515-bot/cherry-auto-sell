@@ -16,7 +16,7 @@ import java.util.*;
 
 public class MenuScreen extends Screen {
     private enum Page {
-        INICIO("Início", Items.SWEET_BERRIES), VENDAS("Vendas", Items.EMERALD),
+        INICIO("Auto Sell", Items.SWEET_BERRIES), VENDAS("Vendas", Items.EMERALD),
         VENDER("Itens", Items.CHEST), PROTEGIDOS("Protegidos", Items.SHIELD),
         CONFIG("Opções", Items.COMPARATOR);
         final String label; final Item icon;
@@ -34,9 +34,10 @@ public class MenuScreen extends Screen {
     private String query = "";
     private int scroll = 0, left, top;
     private boolean waitingKey = false;
-    private record Slider(int x, int y, int min, int max, int step, java.util.function.IntConsumer set) {}
+    private record Slider(int x, int y, int w, int min, int max, int step, java.util.function.IntConsumer set) {}
     private final List<Slider> sliders = new ArrayList<>();
     private Slider dragging;
+    private boolean waitingToggle = false;
 
     public MenuScreen() { super(Text.literal("Cherry Auto Sell")); }
 
@@ -184,18 +185,55 @@ public class MenuScreen extends Screen {
     private void home(DrawContext ctx, int mx, int my) {
         Config c = CherryClient.config;
         boolean on = CherryClient.SELLER.enabled;
-        text(ctx, "Bem-vindo, " + client.getSession().getUsername() + "!", left + 108, top + 26, WHITE);
-        line(ctx, 40, "Status do mod", on ? "Venda ativada" : "Venda desativada");
-        toggle(ctx, left + 320, top + 41, on, () -> CherryClient.SELLER.enabled = !on);
-        stat(ctx, 108, "Vendas", String.valueOf(c.totalSales));
-        stat(ctx, 241, "Itens enviados", String.valueOf(c.totalItems));
-        text(ctx, "Vendas recentes", left + 108, top + 104, PINK);
-        if (c.history.isEmpty()) text(ctx, "Nenhuma venda ainda.", left + 108, top + 118, GRAY);
-        for (int i = 0; i < Math.min(5, c.history.size()); i++) text(ctx, c.history.get(i), left + 108, top + 118 + i * 12, WHITE);
-        text(ctx, "Acesso rápido", left + 108, top + 185, PINK);
-        button(ctx, left + 108, top + 198, 84, 20, "Vendas", mx, my, () -> open(Page.VENDAS));
-        button(ctx, left + 197, top + 198, 84, 20, "Itens", mx, my, () -> open(Page.VENDER));
-        button(ctx, left + 286, top + 198, 84, 20, "Protegidos", mx, my, () -> open(Page.PROTEGIDOS));
+        text(ctx, "Controle da venda automática", left + 108, top + 22, GRAY);
+
+        card(ctx, 35, 36);
+        text(ctx, on ? "§lVenda ligada" : "§lVenda desligada", left + 114, top + 42, WHITE);
+        text(ctx, (on ? "Vendendo" : "Parado") + "  •  " + c.totalSales + " vendas", left + 114, top + 56, GRAY);
+        flat(ctx, 302, 43, 64, 20, on ? "§lDesligar" : "§lLigar", () -> CherryClient.SELLER.enabled = !on);
+
+        card(ctx, 75, 117);
+        delay(ctx, 80, "Delay de Comando", "Espera antes de usar o comando", c.openDelayMs, 0, 5000, 250, v -> c.openDelayMs = v);
+        ctx.fill(left + 114, top + 113, left + 364, top + 114, 0xFF2E2A34);
+        delay(ctx, 118, "Delay de Venda", "Espera antes de clicar no girassol", c.confirmDelayMs, 0, 5000, 100, v -> c.confirmDelayMs = v);
+        ctx.fill(left + 114, top + 151, left + 364, top + 152, 0xFF2E2A34);
+        delay(ctx, 156, "Delay de Pós Venda", "Espera depois de vender, antes de repetir", c.delayMs, 500, 30000, 500, v -> c.delayMs = v);
+
+        card(ctx, 196, 28);
+        text(ctx, "§lTecla de ligar / desligar", left + 114, top + 206, WHITE);
+        flat(ctx, 318, 201, 48, 18, waitingToggle ? "..." : CherryClient.toggleKey.getBoundKeyLocalizedText().getString(),
+                () -> waitingToggle = true);
+    }
+
+    private void card(DrawContext ctx, int y, int h) {
+        pill(ctx, left + 104, top + y, 270, h, 0xFF302A38);
+        pill(ctx, left + 105, top + y + 1, 268, h - 2, 0xFF1C1921);
+    }
+
+    private void flat(DrawContext ctx, int x, int y, int w, int h, String label, Runnable action) {
+        boolean button = !label.contains("Ligar") && !label.contains("Desligar");
+        pill(ctx, left + x, top + y, w, h, button ? 0xFF2C2834 : 0xFFFF5CCB);
+        center(ctx, label, left + x + w / 2, top + y + (h - 8) / 2, WHITE);
+        hits.add(new Hit(left + x, top + y, w, h, action));
+    }
+
+    private void delay(DrawContext ctx, int y, String title, String sub, int current, int min, int max, int step,
+                       java.util.function.IntConsumer set) {
+        text(ctx, "§l" + title, left + 114, top + y, WHITE);
+        text(ctx, sub, left + 114, top + y + 11, GRAY);
+        String value = "§l" + current + " ms";
+        text(ctx, value, left + 364 - textRenderer.getWidth(value), top + y, 0xFFFF5CCB);
+        bar(ctx, left + 114, top + y + 17, 250, current, min, max, step, set);
+    }
+
+    private void bar(DrawContext ctx, int x, int y, int w, int current, int min, int max, int step,
+                     java.util.function.IntConsumer set) {
+        int knob = x + Math.max(0, Math.min(w, (int) ((long) (current - min) * w / (max - min))));
+        ctx.fill(x, y + 7, x + w, y + 10, 0xFF34303E);
+        ctx.fill(x, y + 7, knob, y + 10, 0xFFFF5CCB);
+        pill(ctx, knob - 5, y + 4, 10, 10, 0xFFFF5CCB);
+        ctx.fill(knob - 2, y + 7, knob + 2, y + 11, WHITE);
+        sliders.add(new Slider(x, y - 2, w, min, max, step, set));
     }
 
     private void stat(DrawContext ctx, int x, String title, String value) {
@@ -241,17 +279,12 @@ public class MenuScreen extends Screen {
     private void slider(DrawContext ctx, int y, String title, String value, int current, int min, int max, int step,
                         java.util.function.IntConsumer set) {
         line(ctx, y, title, null);
-        int x = left + 234, sy = top + y;
-        int knob = x + Math.max(0, Math.min(80, (current - min) * 80 / (max - min)));
-        ctx.fill(x, sy + 10, x + 80, sy + 12, 0xFF3A3A44);
-        ctx.fill(x, sy + 10, knob, sy + 12, PINK);
-        pill(ctx, knob - 4, sy + 7, 9, 9, 0xFFFF9AE4);
-        center(ctx, value, left + 345, sy + 7, 0xFFFF8AD8);
-        sliders.add(new Slider(x, sy, min, max, step, set));
+        bar(ctx, left + 234, top + y + 2, 80, current, min, max, step, set);
+        center(ctx, value, left + 345, top + y + 7, 0xFFFF8AD8);
     }
 
     private void drag(Slider s, double mx) {
-        double part = Math.max(0, Math.min(1, (mx - s.x) / 80.0));
+        double part = Math.max(0, Math.min(1, (mx - s.x) / s.w));
         int value = s.min + (int) Math.round(part * (s.max - s.min) / s.step) * s.step;
         s.set.accept(value);
     }
@@ -273,6 +306,7 @@ public class MenuScreen extends Screen {
         query = "";
         scroll = 0;
         waitingKey = false;
+        waitingToggle = false;
         clearAndInit();
     }
 
@@ -371,7 +405,7 @@ public class MenuScreen extends Screen {
     public boolean mouseClicked(Click click, boolean doubled) {
         if (click.button() == 0) {
             for (Slider s : sliders) {
-                if (in(click.x(), click.y(), s.x - 5, s.y, 90, 22)) { dragging = s; drag(s, click.x()); return true; }
+                if (in(click.x(), click.y(), s.x - 5, s.y + 4, s.w + 10, 14)) { dragging = s; drag(s, click.x()); return true; }
             }
             for (Hit h : List.copyOf(hits)) {
                 if (in(click.x(), click.y(), h.x, h.y, h.w, h.h)) { h.action.run(); return true; }
@@ -388,13 +422,14 @@ public class MenuScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyInput input) {
-        if (waitingKey) {
+        if (waitingKey || waitingToggle) {
             if (input.key() != 256) {
-                CherryClient.openKey.setBoundKey(InputUtil.fromKeyCode(input));
+                (waitingToggle ? CherryClient.toggleKey : CherryClient.openKey).setBoundKey(InputUtil.fromKeyCode(input));
                 KeyBinding.updateKeysByCode();
                 client.options.write();
             }
             waitingKey = false;
+            waitingToggle = false;
             return true;
         }
         return super.keyPressed(input);

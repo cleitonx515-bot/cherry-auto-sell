@@ -17,6 +17,7 @@ public class Config {
     public boolean keepSpecial = true;
     public int itemDelayMs = 100;
     public int openDelayMs = 0;
+    public int confirmDelayMs = 500;
     public int maxStacks = 0; // 0 = todos
     public boolean sellAllBlocks = false;
     public boolean autoStart = false;

@@ -16,13 +16,15 @@ import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
 public class Seller {
-    private enum State { PARADO, ESPERANDO, MOVENDO }
+    private enum State { PARADO, ESPERANDO, MOVENDO, CONFIRMANDO }
     public boolean enabled = false; // sempre começa desligado
     private State state = State.PARADO;
     private long lastEnd = 0;
     private int ticks = 0;
     private int moved = 0;
     private int stacks = 0;
+    private boolean instantDone = false;
+    private long readyAt = 0;
     private int syncId = -1;
     private int sessionSales = 0;
     private boolean inWorld = false;
@@ -53,7 +55,8 @@ public class Seller {
             if (c.autoStart) enabled = true;
         }
         if (!enabled) {
-            if (state == State.MOVENDO) finish(client, true);
+            if (state == State.MOVENDO) { moved = 0; finish(client, true); } // desligou antes de confirmar
+            if (state == State.CONFIRMANDO) finish(client, true);
             state = State.PARADO;
             return;
         }
@@ -81,12 +84,15 @@ public class Seller {
             }
             case ESPERANDO -> {
                 if (client.currentScreen instanceof GenericContainerScreen screen
-                        && screen.getTitle().getString().toLowerCase(Locale.ROOT).contains(c.guiTitle.toLowerCase(Locale.ROOT))) {
+                        && (screen.getTitle().getString().toLowerCase(Locale.ROOT).contains(c.guiTitle.toLowerCase(Locale.ROOT))
+                            || findConfirm(screen.getScreenHandler()) >= 0)) {
                     syncId = screen.getScreenHandler().syncId;
                     state = State.MOVENDO;
                     ticks = 0;
                     moved = 0;
                     stacks = 0;
+                    instantDone = false;
+                    readyAt = 0;
                 } else if (ticks > 100) {
                     enabled = false;
                     state = State.PARADO;
@@ -95,6 +101,7 @@ public class Seller {
             }
             case MOVENDO -> {
                 if (!(client.player.currentScreenHandler instanceof GenericContainerScreenHandler handler) || handler.syncId != syncId) {
+                    moved = 0; // menu fechou antes de confirmar
                     finish(client, false);
                     return;
                 }
@@ -102,20 +109,56 @@ public class Seller {
                 int size = handler.getInventory().size();
                 boolean space = false;
                 for (int i = 0; i < size; i++) if (!handler.getSlot(i).hasStack()) space = true;
-                if (space && (c.maxStacks == 0 || stacks < c.maxStacks)) {
+                if (!instantDone && space && stacks < (c.maxStacks == 0 ? 36 : c.maxStacks)) {
                     for (int i = size; i < handler.slots.size(); i++) {
                         Slot slot = handler.getSlot(i);
                         if (canSell(slot.getStack())) {
                             moved += slot.getStack().getCount();
                             stacks++;
                             client.interactionManager.clickSlot(syncId, slot.id, 0, SlotActionType.QUICK_MOVE, client.player);
-                            return;
+                            if (c.itemDelayMs > 0) return;
+                            // modo instantaneo: continua no mesmo tick
+                            if (stacks >= (c.maxStacks == 0 ? 36 : c.maxStacks)) break;
                         }
                     }
                 }
-                finish(client, true);
+                if (c.itemDelayMs == 0 && !instantDone && moved > 0) {
+                    instantDone = true;
+                    ticks = 0; // espera o servidor atualizar o total antes de confirmar
+                    return;
+                }
+                if (moved == 0) {
+                    finish(client, true);
+                    return;
+                }
+                if (readyAt == 0) readyAt = System.currentTimeMillis();
+                if (System.currentTimeMillis() - readyAt < c.confirmDelayMs) return;
+                int confirm = findConfirm(handler);
+                if (confirm < 0) {
+                    moved = 0;
+                    enabled = false;
+                    finish(client, true);
+                    client.player.sendMessage(Text.literal("§d[Cherry] §fBotão 'Confirmar venda' não encontrado. Venda desligada."), false);
+                    return;
+                }
+                client.interactionManager.clickSlot(syncId, confirm, 0, SlotActionType.PICKUP, client.player);
+                state = State.CONFIRMANDO;
+                ticks = 0;
+            }
+            case CONFIRMANDO -> {
+                if (client.player.currentScreenHandler.syncId != syncId) finish(client, false);
+                else if (ticks >= 20) finish(client, true);
             }
         }
+    }
+
+    // procura o botao "Confirmar venda" dentro do menu do servidor
+    private static int findConfirm(GenericContainerScreenHandler handler) {
+        for (int i = 0; i < handler.getInventory().size(); i++) {
+            ItemStack stack = handler.getSlot(i).getStack();
+            if (!stack.isEmpty() && stack.getName().getString().toLowerCase(Locale.ROOT).contains("confirmar venda")) return i;
+        }
+        return -1;
     }
 
     private void finish(MinecraftClient client, boolean close) {

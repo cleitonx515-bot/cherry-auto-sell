@@ -202,21 +202,21 @@ public class MenuScreen extends Screen {
 
     private void sales(DrawContext ctx, int mx, int my) {
         Config c = CherryClient.config;
-        number(ctx, mx, my, 28, "Delay entre itens", c.itemDelayMs + " ms",
-                () -> c.itemDelayMs = Math.max(50, c.itemDelayMs - 50), () -> c.itemDelayMs = Math.min(2000, c.itemDelayMs + 50));
-        number(ctx, mx, my, 52, "Delay para abrir GUI", c.openDelayMs + " ms",
+        number(ctx, mx, my, 28, "Delay entre itens", c.itemDelayMs == 0 ? "Instant" : c.itemDelayMs + " ms",
+                () -> c.itemDelayMs = Math.max(0, c.itemDelayMs - 50), () -> c.itemDelayMs = Math.min(2000, c.itemDelayMs + 50));
+        number(ctx, mx, my, 52, "Delay do comando", c.openDelayMs + " ms",
                 () -> c.openDelayMs = Math.max(0, c.openDelayMs - 250), () -> c.openDelayMs = Math.min(10000, c.openDelayMs + 250));
         number(ctx, mx, my, 76, "Pilhas por venda", c.maxStacks == 0 ? "Todas" : String.valueOf(c.maxStacks),
                 () -> c.maxStacks = Math.max(0, c.maxStacks - 1), () -> c.maxStacks = Math.min(36, c.maxStacks + 1));
-        number(ctx, mx, my, 100, "Intervalo dos lotes", c.delayMs + " ms",
+        number(ctx, mx, my, 100, "Delay próximo comando", c.delayMs + " ms",
                 () -> c.delayMs = Math.max(500, c.delayMs - 500), () -> c.delayMs = Math.min(600000, c.delayMs + 500));
         line(ctx, 124, "Quando vender", null);
         button(ctx, left + 306, top + 125, 64, 20, c.mode.name(), mx, my,
                 () -> c.mode = Config.Mode.values()[(c.mode.ordinal() + 1) % 3]);
         line(ctx, 148, "Vender todos os blocos", null);
         toggle(ctx, left + 320, top + 149, c.sellAllBlocks, () -> c.sellAllBlocks = !c.sellAllBlocks);
-        line(ctx, 172, "Ligar ao entrar", null);
-        toggle(ctx, left + 320, top + 173, c.autoStart, () -> c.autoStart = !c.autoStart);
+        number(ctx, mx, my, 172, "Delay da venda", c.confirmDelayMs + " ms",
+                () -> c.confirmDelayMs = Math.max(0, c.confirmDelayMs - 100), () -> c.confirmDelayMs = Math.min(10000, c.confirmDelayMs + 100));
         number(ctx, mx, my, 196, "Pausar após vendas", c.pauseAfter == 0 ? "Nunca" : String.valueOf(c.pauseAfter),
                 () -> c.pauseAfter = Math.max(0, c.pauseAfter - 5), () -> c.pauseAfter = Math.min(1000, c.pauseAfter + 5));
     }
@@ -270,10 +270,10 @@ public class MenuScreen extends Screen {
                 waitingKey ? "Aperte..." : CherryClient.openKey.getBoundKeyLocalizedText().getString(), mx, my, () -> waitingKey = true);
         line(ctx, 52, "Notificações", null);
         toggle(ctx, left + 320, top + 53, c.notifications, () -> c.notifications = !c.notifications);
-        line(ctx, 76, "Flores no menu", null);
-        toggle(ctx, left + 320, top + 77, c.flowers, () -> c.flowers = !c.flowers);
-        line(ctx, 100, "Pétalas caindo", null);
-        toggle(ctx, left + 320, top + 101, c.petals, () -> c.petals = !c.petals);
+        line(ctx, 76, "Flores e pétalas", null);
+        toggle(ctx, left + 320, top + 77, c.flowers, () -> { c.flowers = !c.flowers; c.petals = c.flowers; });
+        line(ctx, 100, "Ligar ao entrar", null);
+        toggle(ctx, left + 320, top + 101, c.autoStart, () -> c.autoStart = !c.autoStart);
         line(ctx, 124, "Proteger encantados", null);
         toggle(ctx, left + 320, top + 125, c.keepSpecial, () -> c.keepSpecial = !c.keepSpecial);
         line(ctx, 148, "Comando (sem /)", null);

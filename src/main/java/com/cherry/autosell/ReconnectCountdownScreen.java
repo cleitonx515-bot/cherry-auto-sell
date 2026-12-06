@@ -33,8 +33,9 @@ public final class ReconnectCountdownScreen extends Screen {
     }
 
     private void drawCentered(DrawContext ctx, String value, int y, int color) {
-        int x = (width - textRenderer.getWidth(value)) / 2;
-        ctx.drawTextWithShadow(textRenderer, value, x, y, color);
+        Text styled = UiText.of(value, false);
+        int x = (width - textRenderer.getWidth(styled)) / 2;
+        ctx.drawTextWithShadow(textRenderer, styled, x, y, color);
     }
 
     @Override

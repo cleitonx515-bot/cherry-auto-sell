@@ -157,13 +157,8 @@ public final class ReconnectManager {
         }
 
         if (farmSelectionClicked) {
-            // Some proxy setups switch servers without a visible disconnect/join
-            // event. If the menu closes and the player remains connected, allow
-            // a short settling period before resuming the seller.
-            if (client.player != null && client.world != null && client.currentScreen == null) {
-                if (farmJoinTicks > 0) farmJoinTicks--;
-                if (farmJoinTicks == 0) finishFarmEntry(client);
-            }
+            // Wait for the destination server's JOIN event. Do not resume
+            // Auto Sell merely because the selection menu closed in the lobby.
             return;
         }
 

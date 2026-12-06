@@ -45,10 +45,10 @@ public class Hud {
         ctx.fill(0, 0, 2, baseH, colors.accent());
         ctx.fill(2, 0, baseW, 1, 0x553F3F3F);
         ctx.drawItem(new ItemStack(Items.SWEET_BERRIES), 6, 3);
-        ctx.drawTextWithShadow(client.textRenderer, "Cherry Auto Sell", 25, 7, 0xFFFFFFFF);
-        ctx.drawTextWithShadow(client.textRenderer, on ? "Ligado" : "Desligado", 8, 22,
+        ctx.drawTextWithShadow(client.textRenderer, UiText.of("Cherry Auto Sell", true), 25, 7, 0xFFFFFFFF);
+        ctx.drawTextWithShadow(client.textRenderer, UiText.of(on ? "Ligado" : "Desligado", false), 8, 22,
                 on ? colors.statusOn() : colors.statusOff());
-        ctx.drawTextWithShadow(client.textRenderer, "Vendas: " + c.totalSales, 8, 33, colors.soft());
+        ctx.drawTextWithShadow(client.textRenderer, UiText.of("Vendas: " + c.totalSales, false), 8, 33, colors.soft());
 
         ctx.getMatrices().popMatrix();
     }

@@ -409,14 +409,14 @@ public class MenuScreen extends Screen {
 
     private void fill(DrawContext ctx, int x1, int y1, int x2, int y2, int color) { ctx.fill(x1, y1, x2, y2, color); }
     private void text(DrawContext ctx, String s, int x, int y, int color, boolean bold) {
-        ctx.drawTextWithShadow(textRenderer, (bold ? "§l" : "") + s, x, y, color);
+        ctx.drawTextWithShadow(textRenderer, UiText.of(s, bold), x, y, color);
     }
     private void centered(DrawContext ctx, String s, int x, int y, int color, boolean bold) {
-        String value = (bold ? "§l" : "") + s;
+        Text value = UiText.of(s, bold);
         ctx.drawTextWithShadow(textRenderer, value, x - textRenderer.getWidth(value) / 2, y, color);
     }
     private void textRight(DrawContext ctx, String s, int right, int y, int color, boolean bold) {
-        String value = (bold ? "§l" : "") + s;
+        Text value = UiText.of(s, bold);
         ctx.drawTextWithShadow(textRenderer, value, right - textRenderer.getWidth(value), y, color);
     }
 

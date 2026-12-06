@@ -38,6 +38,7 @@ public final class RadarManager {
 
         triggeredForCurrentPresence = true;
         client.player.sendMessage(Text.literal("§d[Cherry Radar] §fJogador monitorado detectado: §e" + found + "§f. Desconectando para proteger a farm."), false);
+        ReconnectManager.prepareRadarReconnect();
         client.getNetworkHandler().getConnection().disconnect(
                 Text.literal("Cherry Radar: jogador monitorado detectado (" + found + ")"));
     }

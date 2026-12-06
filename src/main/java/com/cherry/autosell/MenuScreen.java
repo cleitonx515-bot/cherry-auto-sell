@@ -40,10 +40,10 @@ public class MenuScreen extends Screen {
 
     @Override
     protected void init() {
-        // Compact window: target roughly half the screen width on common GUI scales.
-        // Keep the complete menu visible and centered instead of filling the viewport.
+        // Keep text close to its intended raster size instead of shrinking the whole UI
+        // to less than half scale, which makes glyphs look jagged and hard to read.
         double fit = Math.min(width / (double) DESIGN_W, height / (double) DESIGN_H);
-        double base = Math.max(0.30, Math.min(fit * 0.45, 0.48));
+        double base = Math.max(0.30, Math.min(fit * 0.82, 0.90));
         scale = Math.min(base * CherryClient.config.menuScalePercent / 100.0, fit * 0.98);
         offsetX = (width - DESIGN_W * scale) / 2.0;
         offsetY = (height - DESIGN_H * scale) / 2.0;

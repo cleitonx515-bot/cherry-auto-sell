@@ -222,7 +222,7 @@ public final class ReconnectManager {
                 return;
             }
             if (client.interactionManager == null) return;
-            client.player.getInventory().selectedSlot = 4;
+            client.player.getInventory().setSelectedSlot(4);
             client.interactionManager.interactItem(client.player, Hand.MAIN_HAND);
             client.player.swingHand(Hand.MAIN_HAND);
             compassActivated = true;

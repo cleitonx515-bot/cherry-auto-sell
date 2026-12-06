@@ -1,6 +1,7 @@
 package com.cherry.autosell;
 
 import net.minecraft.text.Style;
+import net.minecraft.text.StyleSpriteSource;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 
@@ -11,6 +12,6 @@ public final class UiText {
     private UiText() {}
 
     public static Text of(String value, boolean bold) {
-        return Text.literal(value).setStyle(Style.EMPTY.withFont(FONT).withBold(bold));
+        return Text.literal(value).setStyle(Style.EMPTY.withFont(new StyleSpriteSource.Font(FONT)).withBold(bold));
     }
 }

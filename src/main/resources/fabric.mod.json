@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "cherryautosell",
-  "version": "1.2.4",
+  "version": "1.2.5",
   "name": "Cherry Auto Sell",
   "description": "Venda automatica com reconexao configuravel",
   "environment": "client",

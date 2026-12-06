@@ -35,7 +35,6 @@ public final class ReconnectManager {
     private static boolean navigationPending;
     private static int compassWaitTicks;
     private static int menuWaitTicks;
-    private static int farmJoinTicks;
     private static boolean compassActivated;
     private static boolean farmSelectionClicked;
     private static String status = "Aguardando reconexão";
@@ -62,10 +61,12 @@ public final class ReconnectManager {
             radarDisconnectRequested = false;
             if (!shouldReconnect) return;
 
-            if (client.getCurrentServerEntry() != null) {
-                lastAddress = client.getCurrentServerEntry().address;
-            } else if (config.serverAddress != null && !config.serverAddress.isBlank()) {
+            // The configured address is the Cherry lobby. Prefer it over the
+            // farm server currently being left by Radar.
+            if (config.serverAddress != null && !config.serverAddress.isBlank()) {
                 lastAddress = config.serverAddress.trim();
+            } else if (client.getCurrentServerEntry() != null) {
+                lastAddress = client.getCurrentServerEntry().address;
             }
 
             if (lastAddress.isBlank()) {
@@ -88,7 +89,6 @@ public final class ReconnectManager {
             farmSelectionClicked = false;
             compassWaitTicks = 0;
             menuWaitTicks = 0;
-            farmJoinTicks = 0;
             status = "Aguardando reconexão";
         });
 
@@ -247,7 +247,6 @@ public final class ReconnectManager {
                             SlotActionType.PICKUP, client.player);
                     farmSelectionClicked = true;
                     navigationPending = false;
-                    farmJoinTicks = 100;
                     status = "Semi Anarquia selecionado. Entrando no servidor...";
                     return;
                 }
@@ -279,7 +278,6 @@ public final class ReconnectManager {
         reconnectPending = false;
         compassActivated = false;
         menuWaitTicks = 0;
-        farmJoinTicks = 0;
         status = "Semi Anarquia conectado";
         if (restoreSeller && client.player != null) {
             restoreSeller = false;

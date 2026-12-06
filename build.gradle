@@ -1,5 +1,5 @@
 plugins { id 'fabric-loom' version '1.14-SNAPSHOT' }
-version = '1.2.4'
+version = '1.2.5'
 group = 'com.cherry'
 base { archivesName = 'cherry-auto-sell' }
 dependencies {
@@ -9,26 +9,3 @@ dependencies {
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 }
 tasks.withType(JavaCompile).configureEach { options.release = 21; options.encoding = 'UTF-8' }
-
- 
-// Bundle the open-source Inter typeface with the mod. The GitHub Actions build
-// downloads it before processResources so the resulting JAR contains the font.
-tasks.register('downloadCherryUiFont') {
-    def fontFile = file('src/main/resources/assets/cherryautosell/font/inter.ttf')
-    def licenseFile = file('src/main/resources/assets/cherryautosell/font/OFL.txt')
-    outputs.files(fontFile, licenseFile)
-    doLast {
-        fontFile.parentFile.mkdirs()
-        if (!fontFile.exists()) {
-            new URL('https://raw.githubusercontent.com/google/fonts/main/ofl/inter/Inter%5Bopsz%2Cwght%5D.ttf').withInputStream { input ->
-                fontFile.withOutputStream { output -> output << input }
-            }
-        }
-        if (!licenseFile.exists()) {
-            new URL('https://raw.githubusercontent.com/google/fonts/main/ofl/inter/OFL.txt').withInputStream { input ->
-                licenseFile.withOutputStream { output -> output << input }
-            }
-        }
-    }
-}
-tasks.named('processResources').configure { dependsOn tasks.named('downloadCherryUiFont') }
